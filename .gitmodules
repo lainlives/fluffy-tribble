@@ -1,0 +1,6 @@
+[submodule "vst3"]
+	path = vst3
+	url = https://github.com/steinbergmedia/vst3sdk.git
+[submodule "ggml"]
+	path = ggml
+	url = https://github.com/ggml-org/ggml
