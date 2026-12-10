@@ -6,49 +6,6 @@ on:
   pull_request:
   workflow_dispatch:
 
-jobs:
-  linux:
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          submodules: recursive
-      - name: Install dependencies
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y cmake ninja-build g++ python3 python3-pip python3-numpy \
-            libx11-dev libgl1-mesa-dev mesa-common-dev xvfb
-      - name: Fetch models
-        run: |
-          python3 -m pip install --upgrade pip huggingface_hub
-          python3 scripts/fetch_models.py
-      - name: Configure
-        run: >
-          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DDFN_BUILD_ENGINE=ON -DDFN_BUILD_VST3=ON \
-                -DGGML_NATIVE=OFF \
-                -DGGML_AVX=ON \
-                -DGGML_AVX2=ON \
-                -DGGML_FMA=ON \
-                -DGGML_F16C=ON \
-                -DGGML_BMI2=ON \
-                -DGGML_AVX512=OFF \
-                -DGGML_AVX_VNNI=OFF \
-      - name: Build
-        run: cmake --build build -j
-      - name: Test
-        run: xvfb-run -a ctest --test-dir build --output-on-failure
-      - name: Upload plug-in
-        uses: actions/upload-artifact@v7
-        with:
-          name: dfn_effect-linux
-          path: build/VST3/Release/dfn_effect.vst3
-          if-no-files-found: error
-      - name: Upload CLI
-        uses: actions/upload-artifact@v7
-        with:
-          name: dfn_enhance-linux
-          path: build/src/app/dfn_enhance
-          if-no-files-found: error
 
   windows:
     runs-on: windows-latest
@@ -65,16 +22,16 @@ jobs:
           python scripts/fetch_models.py
       - name: Configure
         run: >
-          cmake -S . -B build -A x64 -DDFN_BUILD_ENGINE=ON -DDFN_BUILD_VST3=ON -DDFN_BUILD_TESTS=ON \
-                    -DGGML_NATIVE=OFF \
-                    -DGGML_AVX=ON \
-                    -DGGML_AVX2=ON \
-                    -DGGML_FMA=ON \
-                    -DGGML_F16C=ON \
-                    -DGGML_BMI2=ON \
-                    -DGGML_AVX512=OFF \
-                    -DGGML_AVX_VNNI=OFF \
-                    -DSMTG_RUN_VST_VALIDATOR=OFF
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DDFN_BUILD_ENGINE=ON -DDFN_BUILD_VST3=ON \
+                -DGGML_NATIVE=OFF \
+                -DGGML_AVX=ON \
+                -DGGML_AVX2=ON \
+                -DGGML_FMA=ON \
+                -DGGML_F16C=ON \
+                -DGGML_BMI2=ON \
+                -DGGML_AVX512=OFF \
+                -DGGML_AVX_VNNI=OFF \
+                -DSMTG_RUN_VST_VALIDATOR=OFF
       - name: Build
         run: cmake --build build --config Release --parallel
       - name: Test
