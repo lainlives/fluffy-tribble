@@ -4,6 +4,8 @@
 #include <string>
 #include <vector>
 
+#include <filesystem>
+
 #include "model.h"
 
 #ifndef DFN_MODEL_DIR
@@ -18,8 +20,21 @@ void check(bool ok, const std::string& what) {
 }
 } // namespace
 
+static bool model_available(const std::string& path) {
+    std::error_code ec;
+    return std::filesystem::exists(path, ec);
+}
+
 int main(int argc, char** argv) {
     const std::string dir = argc > 1 ? argv[1] : DFN_MODEL_DIR;
+    std::string model_path = std::string(dir) + "/dfn2-f32.gguf";
+    {
+        std::error_code ec;
+        if (!std::filesystem::exists(model_path, ec)) {
+            std::printf("[skip]  %s not found, skipping\n", model_path.c_str());
+            return 0;
+        }
+    }
     const std::string path = dir + "/dfn2-q8_0.gguf";
     std::string err;
     dfn::Model m = dfn::Model::load_file(path, &err);

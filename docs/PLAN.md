@@ -520,7 +520,7 @@ checked into `tests/golden/` (small, < 1 MB).
 | M3 | v1 and v3 | same parity tests pass for both variants |
 | M4 | streaming engine | **done**: streaming == offline (spectra 1e-8, samples 4e-5), engine latency 1440 + one buffering hop = 1920 in the plug-in, zero allocations per hop (`docs/M4.md`) |
 | M5 | VST3 DSP (no editor) | **done**: SDK validator 47/47, pluginval level 5 SUCCESS, 1920 samples reported at 48 kHz (`docs/M5.md`) |
-| M6 | editor (ImGui/OpenGL) | view attaches/resizes on Windows and Linux; meters update; 100 open/close cycles clean |
+| M6 | editor (ImGui/OpenGL) | **Linux done**: view attaches/resizes, meters update, 100 open/close cycles clean (`docs/M6.md`); Windows view still open |
 | M7 | Windows cross-build + packaging | CI produces a `.vst3` bundle that passes pluginval on Windows |
 
 ## 13. Risks and open questions

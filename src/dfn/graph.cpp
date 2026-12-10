@@ -16,11 +16,18 @@ namespace {
 //   * activations are feature-major: [features, frames] and [freq, frames, channels, 1]
 //   * ggml_mul_mat(w [K,out], x [K,n]) returns [out, n]
 
+static ggml_tensor* weight_f32(ggml_context* ctx, ggml_tensor* t) {
+    if (t == nullptr || t->type == GGML_TYPE_F32) return t;
+    return ggml_cont(ctx, ggml_cast(ctx, t, GGML_TYPE_F32));
+}
+
 ggml_tensor* add_bias_rows(ggml_context* ctx, ggml_tensor* x, ggml_tensor* bias) {
+    bias = weight_f32(ctx, bias);
     return ggml_add(ctx, x, ggml_reshape_2d(ctx, bias, bias->ne[0], 1));
 }
 
 ggml_tensor* add_bias_conv(ggml_context* ctx, ggml_tensor* x, ggml_tensor* bias) {
+    bias = weight_f32(ctx, bias);
     return ggml_add(ctx, x, ggml_reshape_4d(ctx, bias, 1, 1, bias->ne[0], 1));
 }
 

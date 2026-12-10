@@ -1,0 +1,1 @@
+Audio files in this directory are from or are processed from the LJSpeech dataset and are in the Public Domain.

@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <filesystem>
 #include <cstring>
 #include <string>
 #include <vector>
@@ -72,6 +73,14 @@ bool has_ref(const std::string& dir, const char* name) {
 } // namespace
 
 int main(int argc, char** argv) {
+    std::string model_path = std::string(argc > 1 ? argv[1] : ".");
+    {
+        std::error_code ec;
+        if (!std::filesystem::exists(model_path, ec)) {
+            std::printf("[skip]  %s not found, skipping\n", model_path.c_str());
+            return 0;
+        }
+    }
     if (argc < 3) {
         std::fprintf(stderr, "usage: %s model.gguf golden-dir\n", argv[0]);
         return 2;

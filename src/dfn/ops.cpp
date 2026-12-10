@@ -68,6 +68,14 @@ ggml_tensor* OpsContext::conv_2d_dw(ggml_tensor* w, ggml_tensor* x, int s0, int 
 }
 
 
+// Depthwise convs multiply activations by weight slices elementwise, which requires
+// the same type; half-precision and quantised kernels are converted first (they are
+// small). Matrix-heavy paths keep their native type and use mul_mat directly.
+static ggml_tensor* weights_f32(ggml_context* ctx, ggml_tensor* w) {
+    if (w->type == GGML_TYPE_F32) return w;
+    return ggml_cont(ctx, ggml_cast(ctx, w, GGML_TYPE_F32));
+}
+
 static ggml_tensor* time_pad(ggml_context* ctx, ggml_tensor* x, int left, int right) {
     if (left < 0) {
         x = ggml_view_4d(ctx, x, x->ne[0], x->ne[1] + left, x->ne[2], x->ne[3], x->nb[1], x->nb[2],
@@ -99,6 +107,7 @@ ggml_tensor* conv2d_dense(ggml_context* ctx_, ggml_tensor* w, ggml_tensor* x, in
 }
 
 ggml_tensor* conv2d_dw(ggml_context* ctx_, ggml_tensor* w, ggml_tensor* x, int fstride, int pad_l, int pad_r) {
+    w = weights_f32(ctx_, w);
     const int64_t kw = w->ne[0];
     const int64_t kh = w->ne[1];
     const int64_t channels = w->ne[3];
@@ -118,9 +127,9 @@ ggml_tensor* conv2d_dw(ggml_context* ctx_, ggml_tensor* w, ggml_tensor* x, int f
                                           xp->nb[2],
                                           static_cast<size_t>(f) * sizeof(float) +
                                               static_cast<size_t>(t) * xp->nb[1]);
-            ggml_tensor* wk = ggml_view_4d(ctx_, w, 1, 1, 1, channels, sizeof(float), sizeof(float),
+            ggml_tensor* wk = ggml_view_4d(ctx_, w, 1, 1, 1, channels, w->nb[0], w->nb[1],
                                            w->nb[3],
-                                           static_cast<size_t>(f) * sizeof(float) +
+                                           static_cast<size_t>(f) * w->nb[0] +
                                                static_cast<size_t>(t) * w->nb[1]);
             ggml_tensor* term = ggml_mul(ctx_, v, wk);
             acc = acc == nullptr ? term : ggml_add(ctx_, acc, term);
@@ -130,6 +139,7 @@ ggml_tensor* conv2d_dw(ggml_context* ctx_, ggml_tensor* w, ggml_tensor* x, int f
 }
 
 ggml_tensor* conv2d_transpose_dw(ggml_context* ctx_, ggml_tensor* w, ggml_tensor* x) {
+    w = weights_f32(ctx_, w);
     // ConvTranspose2d(kernel (kh,3), stride (1,2), padding (kh-1,1), output_padding (0,1))
     // preceded by a causal time pad of kh-1, which reduces to:
     //   y[t, 2f]   = sum_j x[t-j, f]   * w[j, 1]
@@ -147,8 +157,8 @@ ggml_tensor* conv2d_transpose_dw(ggml_context* ctx_, ggml_tensor* w, ggml_tensor
         return ggml_view_4d(ctx_, xp, f, T, c, 1, xp->nb[1], xp->nb[2], xp->nb[3], off);
     };
     auto tap = [&](int64_t kw, int64_t jh) {
-        return ggml_view_4d(ctx_, w, 1, 1, c, 1, sizeof(float), w->nb[3], sizeof(float),
-                            static_cast<size_t>(kw) * sizeof(float) + static_cast<size_t>(jh) * w->nb[1]);
+        return ggml_view_4d(ctx_, w, 1, 1, c, 1, w->nb[0], w->nb[3], w->nb[0],
+                            static_cast<size_t>(kw) * w->nb[0] + static_cast<size_t>(jh) * w->nb[1]);
     };
     ggml_tensor* even = nullptr;
     ggml_tensor* odd = nullptr;
@@ -166,6 +176,7 @@ ggml_tensor* conv2d_transpose_dw(ggml_context* ctx_, ggml_tensor* w, ggml_tensor
     return ggml_reshape_4d(ctx_, perm, 2 * f, T, c, 1);
 }
 ggml_tensor* conv2d_pointwise(ggml_context* ctx_, ggml_tensor* w, ggml_tensor* bias, ggml_tensor* x) {
+    bias = weights_f32(ctx_, bias);
     const int64_t cin = x->ne[2];
     const int64_t cout = w->ne[3];
     const int64_t f = x->ne[0];

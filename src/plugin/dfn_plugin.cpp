@@ -1,5 +1,7 @@
 #include "dfn_plugin.h"
 
+#include <cstring>
+
 #include <algorithm>
 #include <cstdio>
 #include <cstdlib>
@@ -46,6 +48,10 @@ tresult PLUGIN_API DfnEffect::initialize(FUnknown* context) {
         model_.reset();
     }
     hop_ = dfn::ModelConfig{}.hop_size;
+    if (model_ && model_->valid()) {
+        const std::string& nm = model_->name();
+        std::snprintf(meters_.model_name, sizeof(meters_.model_name), "%s", nm.c_str());
+    }
     // Create the engine eagerly so a host that queries latency before setupProcessing
     // still sees the 48 kHz figure; setupProcessing rebuilds it for other rates.
     if (std::getenv("DFN_PLUGIN_TRACE") != nullptr) {
@@ -121,6 +127,8 @@ tresult PLUGIN_API DfnEffect::setupProcessing(ProcessSetup& setup) {
         std::fprintf(stderr, "dfn: setup sr=%.1f engine=%d latency=%d\n", setup.sampleRate, engine_ ? 1 : 0,
                      latency_);
     }
+    meters_.latency.store(latency_);
+    meters_.active.store(engine_ != nullptr);
     reset_pipeline();
     return SingleComponentEffect::setupProcessing(setup);
 }
@@ -136,24 +144,35 @@ tresult PLUGIN_API DfnEffect::canProcessSampleSize(int32 symbolicSampleSize) {
 
 tresult PLUGIN_API DfnEffect::setBusArrangements(SpeakerArrangement* inputs, int32 numIns,
                                                  SpeakerArrangement* outputs, int32 numOuts) {
-    if (numIns == 1 && numOuts == 1 && inputs[0] == SpeakerArr::kMono && outputs[0] == SpeakerArr::kMono) {
-        return SingleComponentEffect::setBusArrangements(inputs, numIns, outputs, numOuts);
-    }
-    return kResultFalse;
+    if (numIns != 1 || numOuts != 1) return kResultFalse;
+    const bool mono = inputs[0] == SpeakerArr::kMono && outputs[0] == SpeakerArr::kMono;
+    const bool stereo = inputs[0] == SpeakerArr::kStereo && outputs[0] == SpeakerArr::kStereo;
+    if (!mono && !stereo) return kResultFalse;
+    const tresult r = SingleComponentEffect::setBusArrangements(inputs, numIns, outputs, numOuts);
+    if (r == kResultOk) reset_pipeline();
+    return r;
 }
 
 tresult PLUGIN_API DfnEffect::process(ProcessData& data) {
     const int32 num = data.numSamples;
     if (num <= 0) return kResultOk;
 
-    float* in = nullptr;
-    float* out = nullptr;
-    if (data.numInputs > 0 && data.inputs[0].numChannels > 0) in = data.inputs[0].channelBuffers32[0];
-    if (data.numOutputs > 0 && data.outputs[0].numChannels > 0) out = data.outputs[0].channelBuffers32[0];
-    if (out == nullptr) return kResultOk;
+    const int32 in_ch = (data.numInputs > 0) ? data.inputs[0].numChannels : 0;
+    const int32 out_ch = (data.numOutputs > 0) ? data.outputs[0].numChannels : 0;
+    if (out_ch <= 0 || data.outputs[0].channelBuffers32 == nullptr) return kResultOk;
+    float** out_bufs = data.outputs[0].channelBuffers32;
+    float** in_bufs = (in_ch > 0 && data.inputs[0].channelBuffers32 != nullptr)
+                          ? data.inputs[0].channelBuffers32
+                          : nullptr;
+    const float in_scale = (in_bufs != nullptr) ? 1.0f / (float) in_ch : 0.0f;
 
     for (int32 i = 0; i < num; ++i) {
-        in_buf_[(size_t) in_fill_++] = (in != nullptr) ? in[i] : 0.0f;
+        float mono = 0.0f;
+        if (in_bufs != nullptr) {
+            for (int32 c = 0; c < in_ch; ++c) mono += in_bufs[c][i];
+            mono *= in_scale;  // stereo (or more) is mixed down
+        }
+        in_buf_[(size_t) in_fill_++] = mono;
         if (in_fill_ >= hop_) {
             in_fill_ = 0;
             if (engine_) {
@@ -172,9 +191,21 @@ tresult PLUGIN_API DfnEffect::process(ProcessData& data) {
                 --out_count_;
             }
         }
-        out[i] = v;
+        for (int32 c = 0; c < out_ch; ++c) out_bufs[c][i] = v;
+        if (engine_ && out_count_ == 0) {
+            // publish meters roughly once per hop
+            meters_.lsnr_db.store(engine_->last_lsnr_db());
+            meters_.mask_mean.store(engine_->last_mask_mean());
+        }
     }
     return kResultOk;
+}
+
+IPlugView* PLUGIN_API DfnEffect::createView(FIDString name) {
+    if (name != nullptr && std::strcmp(name, ViewType::kEditor) == 0) {
+        return new DfnView(&meters_);
+    }
+    return nullptr;
 }
 
 //------------------------------------------------------------------------

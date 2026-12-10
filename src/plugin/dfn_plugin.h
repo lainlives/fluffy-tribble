@@ -5,6 +5,8 @@
 
 #include "public.sdk/source/vst/vstsinglecomponenteffect.h"
 
+#include "dfn_view.h"
+
 namespace dfn {
 class Model;
 class StreamingEngine;
@@ -29,6 +31,7 @@ public:
     tresult PLUGIN_API process(ProcessData& data) SMTG_OVERRIDE;
     tresult PLUGIN_API canProcessSampleSize(int32 symbolicSampleSize) SMTG_OVERRIDE;
     uint32 PLUGIN_API getLatencySamples() SMTG_OVERRIDE { return (uint32) latency_; }
+    IPlugView* PLUGIN_API createView(FIDString name) SMTG_OVERRIDE;
     tresult PLUGIN_API setBusArrangements(SpeakerArrangement* inputs, int32 numIns,
                                          SpeakerArrangement* outputs, int32 numOuts) SMTG_OVERRIDE;
 
@@ -36,6 +39,7 @@ private:
     void reset_pipeline();
     void push_out(const float* hop);
 
+    MeterSource meters_;
     std::unique_ptr<dfn::Model> model_;
     std::unique_ptr<dfn::StreamingEngine> engine_;
     double sample_rate_ = 0.0;

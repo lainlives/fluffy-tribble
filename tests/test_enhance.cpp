@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <filesystem>
 #include <cstring>
 #include <string>
 #include <vector>
@@ -30,6 +31,14 @@ double rms(const std::vector<float>& x, size_t from, size_t to) {
 } // namespace
 
 int main() {
+    std::string model_path = std::string(DFN_MODEL_DIR) + "/dfn2-f32.gguf";
+    {
+        std::error_code ec;
+        if (!std::filesystem::exists(model_path, ec)) {
+            std::printf("[skip]  %s not found, skipping\n", model_path.c_str());
+            return 0;
+        }
+    }
     std::string err;
     dfn::Model model = dfn::Model::load_file(std::string(DFN_MODEL_DIR) + "/dfn2-f32.gguf", &err);
     if (!model.valid()) {
