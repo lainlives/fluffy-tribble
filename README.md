@@ -117,8 +117,12 @@ mono engine. The editor (Linux: X11 + ImGui/OpenGL, `docs/M6.md`) shows the mode
 latency and LSNR meters; elsewhere the plug-in runs without a GUI.
 
 `ctest` includes `vst3_pluginval` (when `pluginval` is on `PATH`) and `editor` (on
-Linux with a display). `.github/workflows/ci.yml` builds and tests on Linux and
-Windows.
+Linux with a display).
+
+`.github/workflows/ci.yml` builds and tests on Linux (Ninja, Xvfb) and Windows (MSVC),
+fetches all 15 published GGUF models with `scripts/fetch_models.py` before configuring
+so the plug-in embeds the real f16 model, and uploads the `.vst3` bundle plus the
+`dfn_enhance` CLI as `actions/upload-artifact` artifacts for each platform.
 
 ## Verifying a GGUF with ggml
 

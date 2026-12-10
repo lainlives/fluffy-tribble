@@ -21,7 +21,7 @@ import sys
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DEFAULT_REPO = "lainlives/deepfilternet-gguf"
 PANELS = ("dfn1", "dfn2", "dfn3")
-QUANTS = ("bf16", "q8_0", "q4_1")
+QUANTS = ("f32", "f16", "bf16", "q8_0", "q4_1")
 MIN_BYTES = 1_000_000  # anything smaller is a pointer/LFS stub
 
 
