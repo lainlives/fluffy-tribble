@@ -4,6 +4,14 @@ set(SMTG_ENABLE_VST3_PLUGIN_EXAMPLES OFF CACHE BOOL "" FORCE)
 set(SMTG_ENABLE_VST3_HOSTING_EXAMPLES OFF CACHE BOOL "" FORCE)
 set(SMTG_ENABLE_VSTGUI_SUPPORT OFF CACHE BOOL "" FORCE)
 set(SMTG_CREATE_PLUGIN_LINK OFF CACHE BOOL "" FORCE)
+# The SDK runs moduleinfotool.exe as a POST_BUILD step to write
+# Contents/Resources/moduleinfo.json. That tool loads the plug-in through the hosting
+# library and crashes with an access violation on Windows once the model blob is
+# linked in (the validator, which actually instantiates and processes, passes 47/47).
+# moduleinfo.json is a scanning convenience for hosts, not required to load a VST3,
+# so the step is skipped; re-enable with -DSMTG_CREATE_MODULE_INFO=ON. Also see
+# docs/M5.md for the open investigation.
+set(SMTG_CREATE_MODULE_INFO OFF CACHE BOOL "" FORCE)
 add_subdirectory(${CMAKE_SOURCE_DIR}/vst3 ${CMAKE_BINARY_DIR}/vst3_sdk)
 
 set(DFN_MODEL_GGUF ${CMAKE_SOURCE_DIR}/model/gguf/dfn2-f16.gguf)
