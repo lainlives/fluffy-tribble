@@ -1,2 +1,5 @@
 reference/
 model/
+build/
+__pycache__/
+*.pyc

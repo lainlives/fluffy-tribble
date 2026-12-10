@@ -1,0 +1,229 @@
+DeepFilterNet (v1): 228 tensors, 1,808,205 parameters
+  df_dec.df_convp.conv.bias                      (10,)                  float32
+  df_dec.df_convp.conv.weight                    (10, 64, 1, 1)         float32
+  df_dec.df_fc_a.0.bias                          (1,)                   float32
+  df_dec.df_fc_a.0.weight                        (1, 512)               float32
+  df_dec.df_fc_out.0.bias                        (960,)                 float32
+  df_dec.df_fc_out.0.weight                      (960, 512)             float32
+  df_dec.df_gru.grus.0.layers.0.bias_hh_l0       (192,)                 float32
+  df_dec.df_gru.grus.0.layers.0.bias_ih_l0       (192,)                 float32
+  df_dec.df_gru.grus.0.layers.0.weight_hh_l0     (192, 64)              float32
+  df_dec.df_gru.grus.0.layers.0.weight_ih_l0     (192, 64)              float32
+  df_dec.df_gru.grus.0.layers.1.bias_hh_l0       (192,)                 float32
+  df_dec.df_gru.grus.0.layers.1.bias_ih_l0       (192,)                 float32
+  df_dec.df_gru.grus.0.layers.1.weight_hh_l0     (192, 64)              float32
+  df_dec.df_gru.grus.0.layers.1.weight_ih_l0     (192, 64)              float32
+  df_dec.df_gru.grus.0.layers.2.bias_hh_l0       (192,)                 float32
+  df_dec.df_gru.grus.0.layers.2.bias_ih_l0       (192,)                 float32
+  df_dec.df_gru.grus.0.layers.2.weight_hh_l0     (192, 64)              float32
+  df_dec.df_gru.grus.0.layers.2.weight_ih_l0     (192, 64)              float32
+  df_dec.df_gru.grus.0.layers.3.bias_hh_l0       (192,)                 float32
+  df_dec.df_gru.grus.0.layers.3.bias_ih_l0       (192,)                 float32
+  df_dec.df_gru.grus.0.layers.3.weight_hh_l0     (192, 64)              float32
+  df_dec.df_gru.grus.0.layers.3.weight_ih_l0     (192, 64)              float32
+  df_dec.df_gru.grus.0.layers.4.bias_hh_l0       (192,)                 float32
+  df_dec.df_gru.grus.0.layers.4.bias_ih_l0       (192,)                 float32
+  df_dec.df_gru.grus.0.layers.4.weight_hh_l0     (192, 64)              float32
+  df_dec.df_gru.grus.0.layers.4.weight_ih_l0     (192, 64)              float32
+  df_dec.df_gru.grus.0.layers.5.bias_hh_l0       (192,)                 float32
+  df_dec.df_gru.grus.0.layers.5.bias_ih_l0       (192,)                 float32
+  df_dec.df_gru.grus.0.layers.5.weight_hh_l0     (192, 64)              float32
+  df_dec.df_gru.grus.0.layers.5.weight_ih_l0     (192, 64)              float32
+  df_dec.df_gru.grus.0.layers.6.bias_hh_l0       (192,)                 float32
+  df_dec.df_gru.grus.0.layers.6.bias_ih_l0       (192,)                 float32
+  df_dec.df_gru.grus.0.layers.6.weight_hh_l0     (192, 64)              float32
+  df_dec.df_gru.grus.0.layers.6.weight_ih_l0     (192, 64)              float32
+  df_dec.df_gru.grus.0.layers.7.bias_hh_l0       (192,)                 float32
+  df_dec.df_gru.grus.0.layers.7.bias_ih_l0       (192,)                 float32
+  df_dec.df_gru.grus.0.layers.7.weight_hh_l0     (192, 64)              float32
+  df_dec.df_gru.grus.0.layers.7.weight_ih_l0     (192, 64)              float32
+  df_dec.df_gru.grus.1.layers.0.bias_hh_l0       (192,)                 float32
+  df_dec.df_gru.grus.1.layers.0.bias_ih_l0       (192,)                 float32
+  df_dec.df_gru.grus.1.layers.0.weight_hh_l0     (192, 64)              float32
+  df_dec.df_gru.grus.1.layers.0.weight_ih_l0     (192, 64)              float32
+  df_dec.df_gru.grus.1.layers.1.bias_hh_l0       (192,)                 float32
+  df_dec.df_gru.grus.1.layers.1.bias_ih_l0       (192,)                 float32
+  df_dec.df_gru.grus.1.layers.1.weight_hh_l0     (192, 64)              float32
+  df_dec.df_gru.grus.1.layers.1.weight_ih_l0     (192, 64)              float32
+  df_dec.df_gru.grus.1.layers.2.bias_hh_l0       (192,)                 float32
+  df_dec.df_gru.grus.1.layers.2.bias_ih_l0       (192,)                 float32
+  df_dec.df_gru.grus.1.layers.2.weight_hh_l0     (192, 64)              float32
+  df_dec.df_gru.grus.1.layers.2.weight_ih_l0     (192, 64)              float32
+  df_dec.df_gru.grus.1.layers.3.bias_hh_l0       (192,)                 float32
+  df_dec.df_gru.grus.1.layers.3.bias_ih_l0       (192,)                 float32
+  df_dec.df_gru.grus.1.layers.3.weight_hh_l0     (192, 64)              float32
+  df_dec.df_gru.grus.1.layers.3.weight_ih_l0     (192, 64)              float32
+  df_dec.df_gru.grus.1.layers.4.bias_hh_l0       (192,)                 float32
+  df_dec.df_gru.grus.1.layers.4.bias_ih_l0       (192,)                 float32
+  df_dec.df_gru.grus.1.layers.4.weight_hh_l0     (192, 64)              float32
+  df_dec.df_gru.grus.1.layers.4.weight_ih_l0     (192, 64)              float32
+  df_dec.df_gru.grus.1.layers.5.bias_hh_l0       (192,)                 float32
+  df_dec.df_gru.grus.1.layers.5.bias_ih_l0       (192,)                 float32
+  df_dec.df_gru.grus.1.layers.5.weight_hh_l0     (192, 64)              float32
+  df_dec.df_gru.grus.1.layers.5.weight_ih_l0     (192, 64)              float32
+  df_dec.df_gru.grus.1.layers.6.bias_hh_l0       (192,)                 float32
+  df_dec.df_gru.grus.1.layers.6.bias_ih_l0       (192,)                 float32
+  df_dec.df_gru.grus.1.layers.6.weight_hh_l0     (192, 64)              float32
+  df_dec.df_gru.grus.1.layers.6.weight_ih_l0     (192, 64)              float32
+  df_dec.df_gru.grus.1.layers.7.bias_hh_l0       (192,)                 float32
+  df_dec.df_gru.grus.1.layers.7.bias_ih_l0       (192,)                 float32
+  df_dec.df_gru.grus.1.layers.7.weight_hh_l0     (192, 64)              float32
+  df_dec.df_gru.grus.1.layers.7.weight_ih_l0     (192, 64)              float32
+  enc.df_conv0.dw.weight                         (64, 2, 2, 3)          float32
+  enc.df_conv0.pw.bias                           (64,)                  float32
+  enc.df_conv0.pw.weight                         (64, 64, 1, 1)         float32
+  enc.df_conv1.dw.weight                         (64, 1, 2, 3)          float32
+  enc.df_conv1.pw.bias                           (64,)                  float32
+  enc.df_conv1.pw.weight                         (64, 64, 1, 1)         float32
+  enc.df_fc_emb.layers.0.bias                    (64,)                  float32
+  enc.df_fc_emb.layers.0.weight                  (64, 384)              float32
+  enc.df_fc_emb.layers.1.bias                    (64,)                  float32
+  enc.df_fc_emb.layers.1.weight                  (64, 384)              float32
+  enc.df_fc_emb.layers.2.bias                    (64,)                  float32
+  enc.df_fc_emb.layers.2.weight                  (64, 384)              float32
+  enc.df_fc_emb.layers.3.bias                    (64,)                  float32
+  enc.df_fc_emb.layers.3.weight                  (64, 384)              float32
+  enc.df_fc_emb.layers.4.bias                    (64,)                  float32
+  enc.df_fc_emb.layers.4.weight                  (64, 384)              float32
+  enc.df_fc_emb.layers.5.bias                    (64,)                  float32
+  enc.df_fc_emb.layers.5.weight                  (64, 384)              float32
+  enc.df_fc_emb.layers.6.bias                    (64,)                  float32
+  enc.df_fc_emb.layers.6.weight                  (64, 384)              float32
+  enc.df_fc_emb.layers.7.bias                    (64,)                  float32
+  enc.df_fc_emb.layers.7.weight                  (64, 384)              float32
+  enc.emb_gru.grus.0.layers.0.bias_hh_l0         (192,)                 float32
+  enc.emb_gru.grus.0.layers.0.bias_ih_l0         (192,)                 float32
+  enc.emb_gru.grus.0.layers.0.weight_hh_l0       (192, 64)              float32
+  enc.emb_gru.grus.0.layers.0.weight_ih_l0       (192, 64)              float32
+  enc.emb_gru.grus.0.layers.1.bias_hh_l0         (192,)                 float32
+  enc.emb_gru.grus.0.layers.1.bias_ih_l0         (192,)                 float32
+  enc.emb_gru.grus.0.layers.1.weight_hh_l0       (192, 64)              float32
+  enc.emb_gru.grus.0.layers.1.weight_ih_l0       (192, 64)              float32
+  enc.emb_gru.grus.0.layers.2.bias_hh_l0         (192,)                 float32
+  enc.emb_gru.grus.0.layers.2.bias_ih_l0         (192,)                 float32
+  enc.emb_gru.grus.0.layers.2.weight_hh_l0       (192, 64)              float32
+  enc.emb_gru.grus.0.layers.2.weight_ih_l0       (192, 64)              float32
+  enc.emb_gru.grus.0.layers.3.bias_hh_l0         (192,)                 float32
+  enc.emb_gru.grus.0.layers.3.bias_ih_l0         (192,)                 float32
+  enc.emb_gru.grus.0.layers.3.weight_hh_l0       (192, 64)              float32
+  enc.emb_gru.grus.0.layers.3.weight_ih_l0       (192, 64)              float32
+  enc.emb_gru.grus.0.layers.4.bias_hh_l0         (192,)                 float32
+  enc.emb_gru.grus.0.layers.4.bias_ih_l0         (192,)                 float32
+  enc.emb_gru.grus.0.layers.4.weight_hh_l0       (192, 64)              float32
+  enc.emb_gru.grus.0.layers.4.weight_ih_l0       (192, 64)              float32
+  enc.emb_gru.grus.0.layers.5.bias_hh_l0         (192,)                 float32
+  enc.emb_gru.grus.0.layers.5.bias_ih_l0         (192,)                 float32
+  enc.emb_gru.grus.0.layers.5.weight_hh_l0       (192, 64)              float32
+  enc.emb_gru.grus.0.layers.5.weight_ih_l0       (192, 64)              float32
+  enc.emb_gru.grus.0.layers.6.bias_hh_l0         (192,)                 float32
+  enc.emb_gru.grus.0.layers.6.bias_ih_l0         (192,)                 float32
+  enc.emb_gru.grus.0.layers.6.weight_hh_l0       (192, 64)              float32
+  enc.emb_gru.grus.0.layers.6.weight_ih_l0       (192, 64)              float32
+  enc.emb_gru.grus.0.layers.7.bias_hh_l0         (192,)                 float32
+  enc.emb_gru.grus.0.layers.7.bias_ih_l0         (192,)                 float32
+  enc.emb_gru.grus.0.layers.7.weight_hh_l0       (192, 64)              float32
+  enc.emb_gru.grus.0.layers.7.weight_ih_l0       (192, 64)              float32
+  enc.emb_gru.grus.1.layers.0.bias_hh_l0         (192,)                 float32
+  enc.emb_gru.grus.1.layers.0.bias_ih_l0         (192,)                 float32
+  enc.emb_gru.grus.1.layers.0.weight_hh_l0       (192, 64)              float32
+  enc.emb_gru.grus.1.layers.0.weight_ih_l0       (192, 64)              float32
+  enc.emb_gru.grus.1.layers.1.bias_hh_l0         (192,)                 float32
+  enc.emb_gru.grus.1.layers.1.bias_ih_l0         (192,)                 float32
+  enc.emb_gru.grus.1.layers.1.weight_hh_l0       (192, 64)              float32
+  enc.emb_gru.grus.1.layers.1.weight_ih_l0       (192, 64)              float32
+  enc.emb_gru.grus.1.layers.2.bias_hh_l0         (192,)                 float32
+  enc.emb_gru.grus.1.layers.2.bias_ih_l0         (192,)                 float32
+  enc.emb_gru.grus.1.layers.2.weight_hh_l0       (192, 64)              float32
+  enc.emb_gru.grus.1.layers.2.weight_ih_l0       (192, 64)              float32
+  enc.emb_gru.grus.1.layers.3.bias_hh_l0         (192,)                 float32
+  enc.emb_gru.grus.1.layers.3.bias_ih_l0         (192,)                 float32
+  enc.emb_gru.grus.1.layers.3.weight_hh_l0       (192, 64)              float32
+  enc.emb_gru.grus.1.layers.3.weight_ih_l0       (192, 64)              float32
+  enc.emb_gru.grus.1.layers.4.bias_hh_l0         (192,)                 float32
+  enc.emb_gru.grus.1.layers.4.bias_ih_l0         (192,)                 float32
+  enc.emb_gru.grus.1.layers.4.weight_hh_l0       (192, 64)              float32
+  enc.emb_gru.grus.1.layers.4.weight_ih_l0       (192, 64)              float32
+  enc.emb_gru.grus.1.layers.5.bias_hh_l0         (192,)                 float32
+  enc.emb_gru.grus.1.layers.5.bias_ih_l0         (192,)                 float32
+  enc.emb_gru.grus.1.layers.5.weight_hh_l0       (192, 64)              float32
+  enc.emb_gru.grus.1.layers.5.weight_ih_l0       (192, 64)              float32
+  enc.emb_gru.grus.1.layers.6.bias_hh_l0         (192,)                 float32
+  enc.emb_gru.grus.1.layers.6.bias_ih_l0         (192,)                 float32
+  enc.emb_gru.grus.1.layers.6.weight_hh_l0       (192, 64)              float32
+  enc.emb_gru.grus.1.layers.6.weight_ih_l0       (192, 64)              float32
+  enc.emb_gru.grus.1.layers.7.bias_hh_l0         (192,)                 float32
+  enc.emb_gru.grus.1.layers.7.bias_ih_l0         (192,)                 float32
+  enc.emb_gru.grus.1.layers.7.weight_hh_l0       (192, 64)              float32
+  enc.emb_gru.grus.1.layers.7.weight_ih_l0       (192, 64)              float32
+  enc.emb_gru.grus.2.layers.0.bias_hh_l0         (192,)                 float32
+  enc.emb_gru.grus.2.layers.0.bias_ih_l0         (192,)                 float32
+  enc.emb_gru.grus.2.layers.0.weight_hh_l0       (192, 64)              float32
+  enc.emb_gru.grus.2.layers.0.weight_ih_l0       (192, 64)              float32
+  enc.emb_gru.grus.2.layers.1.bias_hh_l0         (192,)                 float32
+  enc.emb_gru.grus.2.layers.1.bias_ih_l0         (192,)                 float32
+  enc.emb_gru.grus.2.layers.1.weight_hh_l0       (192, 64)              float32
+  enc.emb_gru.grus.2.layers.1.weight_ih_l0       (192, 64)              float32
+  enc.emb_gru.grus.2.layers.2.bias_hh_l0         (192,)                 float32
+  enc.emb_gru.grus.2.layers.2.bias_ih_l0         (192,)                 float32
+  enc.emb_gru.grus.2.layers.2.weight_hh_l0       (192, 64)              float32
+  enc.emb_gru.grus.2.layers.2.weight_ih_l0       (192, 64)              float32
+  enc.emb_gru.grus.2.layers.3.bias_hh_l0         (192,)                 float32
+  enc.emb_gru.grus.2.layers.3.bias_ih_l0         (192,)                 float32
+  enc.emb_gru.grus.2.layers.3.weight_hh_l0       (192, 64)              float32
+  enc.emb_gru.grus.2.layers.3.weight_ih_l0       (192, 64)              float32
+  enc.emb_gru.grus.2.layers.4.bias_hh_l0         (192,)                 float32
+  enc.emb_gru.grus.2.layers.4.bias_ih_l0         (192,)                 float32
+  enc.emb_gru.grus.2.layers.4.weight_hh_l0       (192, 64)              float32
+  enc.emb_gru.grus.2.layers.4.weight_ih_l0       (192, 64)              float32
+  enc.emb_gru.grus.2.layers.5.bias_hh_l0         (192,)                 float32
+  enc.emb_gru.grus.2.layers.5.bias_ih_l0         (192,)                 float32
+  enc.emb_gru.grus.2.layers.5.weight_hh_l0       (192, 64)              float32
+  enc.emb_gru.grus.2.layers.5.weight_ih_l0       (192, 64)              float32
+  enc.emb_gru.grus.2.layers.6.bias_hh_l0         (192,)                 float32
+  enc.emb_gru.grus.2.layers.6.bias_ih_l0         (192,)                 float32
+  enc.emb_gru.grus.2.layers.6.weight_hh_l0       (192, 64)              float32
+  enc.emb_gru.grus.2.layers.6.weight_ih_l0       (192, 64)              float32
+  enc.emb_gru.grus.2.layers.7.bias_hh_l0         (192,)                 float32
+  enc.emb_gru.grus.2.layers.7.bias_ih_l0         (192,)                 float32
+  enc.emb_gru.grus.2.layers.7.weight_hh_l0       (192, 64)              float32
+  enc.emb_gru.grus.2.layers.7.weight_ih_l0       (192, 64)              float32
+  enc.erb_conv0.conv.bias                        (64,)                  float32
+  enc.erb_conv0.conv.weight                      (64, 1, 2, 3)          float32
+  enc.erb_conv1.dw.weight                        (64, 1, 2, 3)          float32
+  enc.erb_conv1.pw.bias                          (64,)                  float32
+  enc.erb_conv1.pw.weight                        (64, 64, 1, 1)         float32
+  enc.erb_conv2.dw.weight                        (64, 1, 2, 3)          float32
+  enc.erb_conv2.pw.bias                          (64,)                  float32
+  enc.erb_conv2.pw.weight                        (64, 64, 1, 1)         float32
+  enc.erb_conv3.dw.weight                        (64, 1, 2, 3)          float32
+  enc.erb_conv3.pw.bias                          (64,)                  float32
+  enc.erb_conv3.pw.weight                        (64, 64, 1, 1)         float32
+  enc.lsnr_fc.0.bias                             (1,)                   float32
+  enc.lsnr_fc.0.weight                           (1, 512)               float32
+  erb_dec.conv0_out.conv.bias                    (1,)                   float32
+  erb_dec.conv0_out.conv.weight                  (1, 64, 2, 3)          float32
+  erb_dec.conv0p.dw.weight                       (64, 1, 1, 1)          float32
+  erb_dec.conv0p.pw.bias                         (64,)                  float32
+  erb_dec.conv0p.pw.weight                       (64, 64, 1, 1)         float32
+  erb_dec.conv1p.dw.weight                       (64, 1, 1, 1)          float32
+  erb_dec.conv1p.pw.bias                         (64,)                  float32
+  erb_dec.conv1p.pw.weight                       (64, 64, 1, 1)         float32
+  erb_dec.conv2p.dw.weight                       (64, 1, 1, 1)          float32
+  erb_dec.conv2p.pw.bias                         (64,)                  float32
+  erb_dec.conv2p.pw.weight                       (64, 64, 1, 1)         float32
+  erb_dec.conv3p.dw.weight                       (64, 1, 1, 1)          float32
+  erb_dec.conv3p.pw.bias                         (64,)                  float32
+  erb_dec.conv3p.pw.weight                       (64, 64, 1, 1)         float32
+  erb_dec.convt1.dw.weight                       (64, 1, 2, 3)          float32
+  erb_dec.convt1.pw.bias                         (64,)                  float32
+  erb_dec.convt1.pw.weight                       (64, 64, 1, 1)         float32
+  erb_dec.convt2.dw.weight                       (64, 1, 2, 3)          float32
+  erb_dec.convt2.pw.bias                         (64,)                  float32
+  erb_dec.convt2.pw.weight                       (64, 64, 1, 1)         float32
+  erb_dec.convt3.dw.weight                       (64, 1, 2, 3)          float32
+  erb_dec.convt3.pw.bias                         (64,)                  float32
+  erb_dec.convt3.pw.weight                       (64, 64, 1, 1)         float32
+  erb_dec.fc_emb.0.bias                          (8, 64)                float32
+  erb_dec.fc_emb.0.weight                        (8, 64, 64)            float32
+  feat.erb_fb                                    (481, 32)              float32
+  feat.erb_inv_fb                                (32, 481)              float32

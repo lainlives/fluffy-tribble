@@ -4,3 +4,9 @@
 [submodule "ggml"]
 	path = ggml
 	url = https://github.com/ggml-org/ggml
+[submodule "plugl"]
+	path = plugl
+	url = https://github.com/lv2/pugl/
+[submodule "imgui"]
+	path = imgui
+	url = https://github.com/ocornut/imgui
