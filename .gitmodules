@@ -10,3 +10,6 @@
 [submodule "imgui"]
 	path = imgui
 	url = https://github.com/ocornut/imgui
+[submodule "r8brain-free-src"]
+	path = r8brain-free-src
+	url = https://github.com/avaneev/r8brain-free-src

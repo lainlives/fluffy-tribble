@@ -23,6 +23,9 @@ See [docs/PLAN.md](docs/PLAN.md) for the implementation plan and
 * `tools/gguf_check` loads a produced file with the **vendored ggml**, verifies
   all tensors and metadata, dequantizes (bit-identical to the Python side) and
   runs a quantized matmul.
+* M1 C++ front end: Vorbis STFT/ISTFT, ERB and unit-norm features, all matching
+  the numpy reference to <2e-7 relative (`docs/M1.md`), plus ggml wrappers for
+  matmul, depthwise 1x3 convolution and a PyTorch-compatible GRU step.
 
 ## Model artifacts
 
@@ -52,6 +55,20 @@ python3 scripts/convert_dfn.py --all --dtype bf16 q8_0 q4_1
 python3 scripts/convert_dfn.py --model model/DeepFilterNet3 --list
 ```
 
+## Building and testing the engine (M1)
+
+```bash
+python3 scripts/fetch_models.py            # GGUF models from Hugging Face
+cmake -S . -B build/m1 -DCMAKE_BUILD_TYPE=Release
+cmake --build build/m1 -j
+ctest --test-dir build/m1 --output-on-failure
+```
+
+The golden vectors under `tests/golden/` are committed; regenerate them with
+`scripts/gen_golden_frontend.py` and `scripts/gen_golden_ops.py` only when the
+conventions change. The build prefers mold, then lld, then the default linker,
+and vendors `ggml` and `pocketfft`.
+
 ## Verifying a GGUF with ggml
 
 ```bash
@@ -67,7 +84,10 @@ checksums and the max error of a quantized matmul against an f32 reference.
 ## Layout
 
 ```
-ggml/ vst3/ plugl/ imgui/   git submodules
+ggml/ vst3/ plugl/ imgui/ r8brain-free-src/   git submodules
+third_party/pocketfft/      vendored FFT
+src/dfn/                    FFT, front end, ggml op wrappers
+tests/                      golden vectors and CTest targets
 model/                       official checkpoints and generated gguf files (gitignored)
 reference/                   official DeepFilterNet, audio.cpp, DeepFilterNet2 (gitignored)
 docs/                        plan, model format, research notes

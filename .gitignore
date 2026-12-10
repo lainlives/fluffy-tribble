@@ -3,3 +3,4 @@ model/
 build/
 __pycache__/
 *.pyc
+.venv-hf/
