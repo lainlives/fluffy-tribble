@@ -15,7 +15,8 @@ namespace dfn {
 // chunks so the result is identical to a single long run.
 class Enhancer {
 public:
-    explicit Enhancer(const Model& model, int chunk_frames = 64);
+    // chunk_frames <= 0 processes the whole file in one graph (exact, default).
+    explicit Enhancer(const Model& model, int chunk_frames = 0);
     ~Enhancer();
 
     // Enhanced mono samples, delayed by latency_samples() relative to the input.
@@ -40,7 +41,8 @@ private:
     Frontend* frontend_ = nullptr;
     std::unique_ptr<ModelGraph> graph_;
     int chunk_ = 64;
-    int latency_ = 0;
+    int latency_ = 0;  // zeros prepended so the first frames see silence
+    int trim_ = 0;     // samples dropped from the front to time-align the output
 
     int frames_ = 0;
     std::vector<std::complex<float>> spec_in_;   // T * freq_bins

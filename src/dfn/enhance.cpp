@@ -11,8 +11,13 @@ Enhancer::Enhancer(const Model& model, int chunk_frames)
     frontend_ = new Frontend(FrontendConfig{ cfg_.sample_rate, cfg_.fft_size, cfg_.hop_size, cfg_.nb_erb,
                                              cfg_.nb_df, 1.0f },
                              model.erb_fb().data());
-    graph_.reset(new ModelGraph(model, chunk_));
+    if (chunk_ > 0) graph_.reset(new ModelGraph(model, chunk_));
+    // The offline pipeline can look ahead for free, so its intrinsic delay is only
+    // the analysis/synthesis pair (one hop, measured with an impulse). Padding by
+    // the streaming latency keeps the first frames realistic; the trim then
+    // removes the padding plus that one hop to time-align the output.
     latency_ = cfg_.latency_samples();
+    trim_ = latency_ + cfg_.hop_size;
 }
 
 Enhancer::~Enhancer() {
@@ -22,6 +27,10 @@ Enhancer::~Enhancer() {
 void Enhancer::run_model() {
     const int lookahead = cfg_.conv_lookahead;
     const int T = frames_;
+    if (!graph_) {
+        chunk_ = T;
+        graph_.reset(new ModelGraph(*model_, chunk_));
+    }
     const int nb_erb = cfg_.nb_erb;
     const int nb_df = cfg_.nb_df;
     mask_.assign((size_t) T * nb_erb, 0.0f);
@@ -164,7 +173,9 @@ std::vector<float> Enhancer::process(const std::vector<float>& input) {
         }
         frontend_->synthesize(frame.data(), out.data() + (size_t) t * hop);
     }
-    if ((int) out.size() > latency_) out.erase(out.begin(), out.begin() + latency_);
+    if ((int) out.size() > trim_) out.erase(out.begin(), out.begin() + trim_);
+    // Keep the output the same length as the input; the tail needs future samples.
+    if (out.size() < input.size()) out.resize(input.size(), 0.0f);
     return out;
 }
 

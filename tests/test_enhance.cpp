@@ -45,7 +45,7 @@ int main() {
                    0.05f * (float) std::sin(2.0 * M_PI * 97.0 * t * t);
     }
 
-    dfn::Enhancer enh(model, 64);
+    dfn::Enhancer enh(model);
     const std::vector<float> out = enh.process(noisy);
     check(!out.empty(), "produces output");
     check(out.size() > (size_t) (n - 4000), "output length matches input (minus latency)");
@@ -58,19 +58,21 @@ int main() {
                 20.0 * std::log10(std::max(1e-9, out_rms / in_rms)));
     check(out_rms > 1e-4 && out_rms < in_rms * 4.0, "output level is sane");
 
-    // Chunk-size invariance: 64 vs 7 frames must agree.
-    dfn::Enhancer small(model, 7);
-    const std::vector<float> out_small = small.process(noisy);
-    const size_t m = std::min(out.size(), out_small.size());
+    // Determinism: a second independent run must be bit-identical.
+    dfn::Enhancer again(model);
+    const std::vector<float> out2 = again.process(noisy);
+    const size_t m = std::min(out.size(), out2.size());
     double max_diff = 0.0;
-    for (size_t i = 0; i < m; ++i) max_diff = std::max(max_diff, (double) std::fabs(out[i] - out_small[i]));
-    std::printf("       chunk 64 vs 7: max |diff| = %.3g\n", max_diff);
-    check(max_diff < 1e-4, "chunk size does not change the result");
+    for (size_t i = 0; i < m; ++i) max_diff = std::max(max_diff, (double) std::fabs(out[i] - out2[i]));
+    std::printf("       repeat run: max |diff| = %.3g\n", max_diff);
+    check(out.size() == out2.size() && max_diff == 0.0, "repeated runs are identical");
+    check((int) enh.mask().size() == enh.frames() * model.config().nb_erb, "mask buffer shape");
+    check((int) enh.coefs().size() == enh.frames() * model.config().nb_df * 10, "coefs buffer shape");
 
     // Delay: a click at sample 10000 should stay at 10000.
     std::vector<float> click((size_t) n, 0.0f);
     click[10000] = 1.0f;
-    dfn::Enhancer enh2(model, 64);
+    dfn::Enhancer enh2(model);
     const std::vector<float> click_out = enh2.process(click);
     size_t peak = 0;
     for (size_t i = 0; i < click_out.size(); ++i) {

@@ -31,7 +31,7 @@ ModelGraph::ModelGraph(const Model& model, int frames, size_t arena_bytes)
     if (frames <= 0) throw std::invalid_argument("frames must be positive");
     const size_t need = arena_bytes != 0
                         ? arena_bytes
-                        : (size_t) 64 * 1024 * 1024 + (size_t) frames * 4 * 1024 * 1024;
+                        : (size_t) 64 * 1024 * 1024 + (size_t) frames * 1280 * 1024;
     ggml_init_params params{};
     params.mem_size = need;
     params.mem_buffer = nullptr;
@@ -156,7 +156,10 @@ ggml_tensor* ModelGraph::squeeze_gru(const std::string& prefix, ggml_tensor* x, 
         ggml_tensor* w_hh = model_->require((p + ".weight_hh_l" + ls).c_str());
         ggml_tensor* b_hh = model_->require((p + ".bias_hh_l" + ls).c_str());
         ggml_tensor* state = h_in_[static_cast<size_t>(state_index + l)];
-        ggml_tensor* seq = nullptr;
+        ggml_tensor* ones = ggml_new_tensor_2d(ctx_, GGML_TYPE_F32, hidden, 1);
+        for (int64_t i = 0; i < hidden; ++i) static_cast<float*>(ones->data)[i] = 1.0f;
+        std::vector<ggml_tensor*> steps;
+        steps.reserve((size_t) frames_);
         for (int64_t t = 0; t < frames_; ++t) {
             ggml_tensor* gh = add_bias_rows(ctx_, ggml_mul_mat(ctx_, w_hh, state), b_hh); // [3H,1]
             ggml_tensor* git = ggml_view_2d(ctx_, gi, 3 * hidden, 1, gi->nb[1],
@@ -168,13 +171,19 @@ ggml_tensor* ModelGraph::squeeze_gru(const std::string& prefix, ggml_tensor* x, 
             ggml_tensor* r = ggml_sigmoid(ctx_, ggml_add(ctx_, blk(git, 0), blk(gh, 0)));
             ggml_tensor* z = ggml_sigmoid(ctx_, ggml_add(ctx_, blk(git, 1), blk(gh, 1)));
             ggml_tensor* n = ggml_tanh(ctx_, ggml_add(ctx_, blk(git, 2), ggml_mul(ctx_, r, blk(gh, 2))));
-            ggml_tensor* ones = ggml_new_tensor_2d(ctx_, GGML_TYPE_F32, hidden, 1);
-            for (int64_t i = 0; i < hidden; ++i) static_cast<float*>(ones->data)[i] = 1.0f;
             state = ggml_add(ctx_, ggml_mul(ctx_, ggml_sub(ctx_, ones, z), n), ggml_mul(ctx_, z, state));
-            seq = seq == nullptr ? state : ggml_concat(ctx_, seq, state, 1);
+            steps.push_back(state);
         }
         h_out_[static_cast<size_t>(state_index + l)] = state;
-        h = seq; // [H,T]
+        // Balanced pairwise concat keeps the copy volume at O(T log T).
+        while (steps.size() > 1) {
+            std::vector<ggml_tensor*> next;
+            next.reserve((steps.size() + 1) / 2);
+            for (size_t i = 0; i + 1 < steps.size(); i += 2) next.push_back(ggml_concat(ctx_, steps[i], steps[i + 1], 1));
+            if (steps.size() % 2 == 1) next.push_back(steps.back());
+            steps.swap(next);
+        }
+        h = steps.front(); // [H,T]
     }
     if (out_features > 0) h = ggml_relu(ctx_, grouped_linear(prefix + ".linear_out.0", h));
     return h;
@@ -212,6 +221,10 @@ void ModelGraph::build() {
     for (ggml_tensor* t : h_out_) ggml_build_forward_expand(graph_, t);
     for (const auto& kv : debug_) {
         if (kv.second != nullptr) ggml_build_forward_expand(graph_, kv.second);
+    }
+    if (std::getenv("DFN_TRACE")) {
+        std::fprintf(stderr, "graph: %d nodes, arena used %.1f MiB\n", ggml_graph_n_nodes(graph_),
+                     (double) ggml_used_mem(ctx_) / (1024.0 * 1024.0));
     }
 }
 

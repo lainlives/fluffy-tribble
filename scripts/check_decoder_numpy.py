@@ -211,7 +211,7 @@ def main():
         cpp_mask = np.squeeze(d).T
         print("cpp   mask  ", stats(cpp_mask))
         print("mask max|diff| = %.3e" % np.abs(cpp_mask - mask.T).max())
-        np.save(os.path.join(args.golden, "mask_ref.npy"), mask.T.astype(np.float32))
+        np.save(os.path.join(args.golden, "mask_ref.npy"), np.ascontiguousarray(mask.T, dtype=np.float32))
     for name, val in (("dec_embd", embd), ("h3", h3), ("h2", h2), ("h1", h1)):
         d = load_dump(args.dump, name)
         if d is None:
@@ -224,11 +224,11 @@ def main():
     if d is not None:
         d = np.squeeze(d)  # ggml (O,96,T)
         print("coefs     maxdiff %.3e" % np.abs(d - coefs).max())
-        np.save(os.path.join(args.golden, "coefs_ref.npy"), coefs.transpose(2, 1, 0).astype(np.float32))
+        np.save(os.path.join(args.golden, "coefs_ref.npy"), np.ascontiguousarray(coefs.transpose(2, 1, 0), dtype=np.float32))
     d = load_dump(args.dump, "alpha")
     if d is not None and alpha is not None:
         print("alpha     maxdiff %.3e" % np.abs(np.squeeze(d) - alpha).max())
-        np.save(os.path.join(args.golden, "alpha_ref.npy"), alpha.astype(np.float32))
+        np.save(os.path.join(args.golden, "alpha_ref.npy"), np.ascontiguousarray(alpha, dtype=np.float32))
 
 if __name__ == "__main__":
     main()

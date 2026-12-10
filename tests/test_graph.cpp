@@ -13,6 +13,8 @@
 #include "model.h"
 #include "npy.h"
 
+#include <sys/stat.h>
+
 namespace {
 
 int g_failures = 0;
@@ -57,6 +59,15 @@ void compare(const char* name, const std::vector<float>& expected, const ggml_te
 }
 
 NpyArray load(const std::string& dir, const char* name) { return load_npy_f32(dir + "/" + name + ".npy"); }
+
+// Reference arrays produced by scripts/check_decoder_numpy.py (an independent
+// NumPy port of the reference PyTorch modules) take precedence over the ONNX
+// exports for the decoder outputs: the v2 ONNX export fuses the separable convs
+// into grouped convs, so its decoder numbers are a different network.
+bool has_ref(const std::string& dir, const char* name) {
+    struct stat st;
+    return ::stat((dir + "/" + name + "_ref.npy").c_str(), &st) == 0;
+}
 
 } // namespace
 
@@ -156,9 +167,15 @@ int main(int argc, char** argv) {
     compare("c0", g_c0.data, graph.debug("c0"), 2e-4);
     compare("emb", g_emb.data, graph.debug("emb"), 2e-4);
     compare("lsnr", g_lsnr.data, graph.out_lsnr(), 2e-4);
-    compare("mask", g_mask.data, graph.out_mask(), 2e-4);
-    compare("coefs", g_coefs.data, graph.out_coefs(), 2e-4);
-    if (c.version != 3) compare("alpha", g_alpha.data, graph.out_alpha(), 2e-4);
+    if (has_ref(dir, "mask")) {
+        compare("mask", load(dir, "mask_ref").data, graph.out_mask(), 2e-4);
+        compare("coefs", load(dir, "coefs_ref").data, graph.out_coefs(), 2e-4);
+        if (c.version != 3) compare("alpha", load(dir, "alpha_ref").data, graph.out_alpha(), 2e-4);
+    } else {
+        compare("mask", g_mask.data, graph.out_mask(), 2e-4);
+        compare("coefs", g_coefs.data, graph.out_coefs(), 2e-4);
+        if (c.version != 3) compare("alpha", g_alpha.data, graph.out_alpha(), 2e-4);
+    }
 
     std::printf("\n%s (%d failure%s)\n", g_failures == 0 ? "ALL PASS" : "FAILED", g_failures,
                 g_failures == 1 ? "" : "s");

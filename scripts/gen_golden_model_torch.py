@@ -454,6 +454,10 @@ def run_version(version, frames, seed):
             out64[t, :Fdf, 1] = im
         out64[t, Fdf:] = spec_m[t, Fdf:]
     got = spec_out.contiguous().view(T, F, 2).to(dt)
+    print("DBG: own recompute err (df bins) %.4g ; vs df_op-INPUT err %.4g ; df_op input vs mask(spec) %.4g" % (
+          float((out64[:, :Fdf] - got[:, :Fdf]).abs().max()),
+          float((rec["df_in_spec"].contiguous().view(T, F, 2) - got).abs().max()),
+          float((rec["df_in_spec"].contiguous().view(T, F, 2) - spec_m).abs().max())))
     end_err = float((out64 - got).abs().max())
     scale = float(got.abs().max())
 
