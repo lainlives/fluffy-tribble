@@ -1,6 +1,7 @@
 #include "dfn_plugin.h"
 
 #include <cstring>
+#include <string>
 
 #include <algorithm>
 #include <cstdio>
@@ -40,44 +41,68 @@ tresult PLUGIN_API DfnEffect::initialize(FUnknown* context) {
     tresult r = SingleComponentEffect::initialize(context);
     if (r != kResultOk) return r;
 
-    std::string err;
-    model_.reset(new dfn::Model());
-    *model_ = dfn::Model::load_memory(dfn_model_blob, static_cast<size_t>(dfn_model_blob_size), &err);
-    if (!model_->valid()) {
-        static bool reported = false;
-        if (!reported && std::getenv("DFN_PLUGIN_TRACE") != nullptr) {
-            std::fprintf(stderr, "dfn: model load failed: %s\n", err.c_str());
-            reported = true;
-        }
-        model_.reset();
-    }
+    // Deliberately light: module scanners (moduleinfotool, editors, the validator
+    // scan phase) create instances and only inspect class info. Parsing a 4.7 MB
+    // model and building the ggml graph there is slow and, on some platforms, fragile,
+    // so the network is created on the first setupProcessing() at 48 kHz instead.
     hop_ = dfn::ModelConfig{}.hop_size;
-    if (model_ && model_->valid()) {
-        const std::string& nm = model_->name();
-        std::snprintf(meters_.model_name, sizeof(meters_.model_name), "%s", nm.c_str());
-    }
-    // Create the engine eagerly so a host that queries latency before setupProcessing
-    // still sees the 48 kHz figure; setupProcessing rebuilds it for other rates.
-    if (std::getenv("DFN_PLUGIN_TRACE") != nullptr) {
-        std::fprintf(stderr, "dfn: initialize model=%d sr=%d\n", model_ && model_->valid() ? 1 : 0,
-                     model_ && model_->valid() ? model_->config().sample_rate : 0);
-    }
-    if (model_ && model_->valid() && model_->config().sample_rate == 48000) {
-        try {
-            engine_.reset(new dfn::StreamingEngine(*model_));
-            latency_ = engine_->latency_samples() + hop_;
-        } catch (const std::exception& e) {
-            std::fprintf(stderr, "dfn: streaming engine failed: %s\n", e.what());
-        }
-    }
     in_buf_.assign((size_t) hop_, 0.0f);
     hop_in_.assign((size_t) hop_, 0.0f);
     hop_out_.assign((size_t) hop_, 0.0f);
     out_ring_.assign((size_t) kRingCapacityHops * hop_, 0.0f);
     reset_pipeline();
+    trace("initialize");
     return kResultOk;
 }
 
+void DfnEffect::ensure_model() {
+    if (model_ != nullptr || model_attempted_) return;
+    model_attempted_ = true;
+    if (dfn_model_blob_size == 0) {
+        trace("no model embedded, running as a pass-through");
+        return;
+    }
+    std::string err;
+    try {
+        dfn::Model loaded = dfn::Model::load_memory(dfn_model_blob, (size_t) dfn_model_blob_size, &err);
+        if (!loaded.valid()) {
+            trace(std::string("model load failed: ") + err);
+            return;
+        }
+        model_.reset(new dfn::Model(std::move(loaded)));
+        std::snprintf(meters_.model_name, sizeof(meters_.model_name), "%s", model_->name().c_str());
+        trace(std::string("model loaded: ") + model_->name());
+    } catch (const std::exception& e) {
+        trace(std::string("model load threw: ") + e.what());
+        model_.reset();
+    } catch (...) {
+        trace("model load threw");
+        model_.reset();
+    }
+}
+
+void DfnEffect::build_engine() {
+    engine_.reset();
+    if (model_ == nullptr) return;
+    try {
+        engine_.reset(new dfn::StreamingEngine(*model_));
+        latency_ = engine_->latency_samples() + hop_;
+        trace("streaming engine ready, latency " + std::to_string(latency_));
+    } catch (const std::exception& e) {
+        trace(std::string("streaming engine failed: ") + e.what());
+        engine_.reset();
+        latency_ = 0;
+    } catch (...) {
+        trace("streaming engine failed");
+        engine_.reset();
+        latency_ = 0;
+    }
+}
+
+void DfnEffect::trace(const std::string& msg) {
+    if (std::getenv("DFN_PLUGIN_TRACE") == nullptr) return;
+    std::fprintf(stderr, "dfn: %s\n", msg.c_str());
+}
 tresult PLUGIN_API DfnEffect::terminate() {
     engine_.reset();
     model_.reset();
@@ -114,29 +139,18 @@ void DfnEffect::push_out(const float* hop) {
 tresult PLUGIN_API DfnEffect::setupProcessing(ProcessSetup& setup) {
     sample_rate_ = setup.sampleRate;
     engine_.reset();
-    if (model_ && model_->valid() && setup.sampleRate == 48000.0 &&
-        setup.symbolicSampleSize == kSample32) {
-        try {
-            engine_.reset(new dfn::StreamingEngine(*model_));
-            latency_ = engine_->latency_samples() + hop_;
-        } catch (const std::exception& e) {
-            std::fprintf(stderr, "dfn: streaming engine failed: %s\n", e.what());
-            engine_.reset();
-            latency_ = 0;
-        }
+    latency_ = 0;
+    if (setup.symbolicSampleSize == kSample32 && setup.sampleRate == 48000.0) {
+        ensure_model();
+        if (model_ != nullptr) build_engine();
     } else {
-        latency_ = 0;
-    }
-    if (std::getenv("DFN_PLUGIN_TRACE") != nullptr) {
-        std::fprintf(stderr, "dfn: setup sr=%.1f engine=%d latency=%d\n", setup.sampleRate, engine_ ? 1 : 0,
-                     latency_);
+        trace("unsupported rate / sample size, running as a pass-through");
     }
     meters_.latency.store(latency_);
     meters_.active.store(engine_ != nullptr);
     reset_pipeline();
     return SingleComponentEffect::setupProcessing(setup);
 }
-
 tresult PLUGIN_API DfnEffect::setActive(TBool state) {
     if (state) reset_pipeline();
     return SingleComponentEffect::setActive(state);

@@ -8,7 +8,9 @@ add_subdirectory(${CMAKE_SOURCE_DIR}/vst3 ${CMAKE_BINARY_DIR}/vst3_sdk)
 
 set(DFN_MODEL_GGUF ${CMAKE_SOURCE_DIR}/model/gguf/dfn2-f16.gguf)
 set(DFN_BLOB ${CMAKE_CURRENT_BINARY_DIR}/dfn_model_blob.cpp)
-if(EXISTS ${DFN_MODEL_GGUF})
+option(DFN_EMBED_MODEL "Embed the DFN model in the plug-in" ON)
+
+if(DFN_EMBED_MODEL AND EXISTS ${DFN_MODEL_GGUF})
     add_custom_command(
         OUTPUT ${DFN_BLOB}
         COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts/gen_model_blob.py

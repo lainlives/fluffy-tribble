@@ -1,6 +1,7 @@
 #pragma once
 
 #include <memory>
+#include <string>
 #include <vector>
 
 #include "public.sdk/source/vst/vstsinglecomponenteffect.h"
@@ -37,10 +38,14 @@ public:
 
 private:
     void reset_pipeline();
+    void ensure_model();
+    void build_engine();
+    static void trace(const std::string& msg);
     void push_out(const float* hop);
 
     MeterSource meters_;
     std::unique_ptr<dfn::Model> model_;
+    bool model_attempted_ = false;
     std::unique_ptr<dfn::StreamingEngine> engine_;
     double sample_rate_ = 0.0;
 
