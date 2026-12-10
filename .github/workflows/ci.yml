@@ -22,7 +22,7 @@ jobs:
           python scripts/fetch_models.py
       - name: Configure
         run: >
-          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DDFN_BUILD_ENGINE=ON -DDFN_BUILD_VST3=ON -DGGML_NATIVE=OFF -DGGML_AVX=ON -DGGML_AVX2=ON -DGGML_FMA=ON -DGGML_F16C=ON -DGGML_BMI2=ON -DGGML_AVX512=OFF -DGGML_AVX_VNNI=OFF -DSMTG_RUN_VST_VALIDATOR=OFF
+          cmake -B build -G "Visual Studio 18 2026" -A x64 -DDFN_BUILD_ENGINE=ON -DDFN_BUILD_VST3=ON -DGGML_NATIVE=OFF -DGGML_AVX=ON -DGGML_AVX2=ON -DGGML_FMA=ON -DGGML_F16C=ON -DGGML_BMI2=ON -DGGML_AVX512=OFF -DGGML_AVX_VNNI=OFF -DSMTG_RUN_VST_VALIDATOR=OFF
       - name: Build
         run: cmake --build build --config Release --parallel
       - name: Test
