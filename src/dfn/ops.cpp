@@ -2,6 +2,7 @@
 
 #include <cstring>
 #include <stdexcept>
+#include <stdexcept>
 
 #include "ggml-cpu.h"
 
@@ -55,6 +56,109 @@ ggml_tensor* OpsContext::mul(ggml_tensor* a, ggml_tensor* b) { return ggml_mul(c
 ggml_tensor* OpsContext::relu(ggml_tensor* a) { return ggml_relu(ctx_, a); }
 ggml_tensor* OpsContext::sigmoid(ggml_tensor* a) { return ggml_sigmoid(ctx_, a); }
 ggml_tensor* OpsContext::tanh(ggml_tensor* a) { return ggml_tanh(ctx_, a); }
+
+ggml_tensor* OpsContext::conv_2d(ggml_tensor* w, ggml_tensor* x, int s0, int s1, int p0, int p1) {
+    return ggml_conv_2d(ctx_, w, x, s0, s1, p0, p1, 1, 1);
+}
+
+ggml_tensor* OpsContext::conv_2d_dw(ggml_tensor* w, ggml_tensor* x, int s0, int s1, int p0, int p1) {
+    return ggml_conv_2d_dw(ctx_, w, x, s0, s1, p0, p1, 1, 1);
+}
+
+
+ggml_tensor* conv2d_dense(ggml_context* ctx_, ggml_tensor* w, ggml_tensor* x, int fstride) {
+    const int64_t kw = w->ne[0];
+    const int64_t kh = w->ne[1];
+    ggml_tensor* xp = x;
+    if (kh > 1) xp = ggml_pad_ext(ctx_, x, 0, 0, static_cast<int>(kh - 1), 0, 0, 0, 0, 0);
+    ggml_tensor* im = ggml_im2col(ctx_, w, xp, fstride, 1, static_cast<int>(kw / 2), 0, 1, 1, true,
+                                  GGML_TYPE_F32);
+    ggml_tensor* im2 = ggml_reshape_2d(ctx_, im, im->ne[0], im->ne[1] * im->ne[2] * im->ne[3]);
+    ggml_tensor* w2 = ggml_reshape_2d(ctx_, w, w->ne[0] * w->ne[1] * w->ne[2], w->ne[3]);
+    ggml_tensor* r = ggml_mul_mat(ctx_, w2, im2); // [OC, S]
+    r = ggml_reshape_4d(ctx_, r, w->ne[3], im->ne[1], im->ne[2], im->ne[3]); // (OC,OW,OH,N)
+    return ggml_cont(ctx_, ggml_permute(ctx_, r, 2, 0, 1, 3)); // (OW,OH,OC,N)
+}
+
+ggml_tensor* conv2d_dw(ggml_context* ctx_, ggml_tensor* w, ggml_tensor* x, int fstride) {
+    const int64_t kw = w->ne[0];
+    const int64_t kh = w->ne[1];
+    const int64_t channels = w->ne[3];
+    if (x->ne[2] != channels) throw std::runtime_error("depthwise channel mismatch");
+    const int pad_f = static_cast<int>(kw / 2);
+    const int pad_t = static_cast<int>(kh - 1);
+    ggml_tensor* xp = ggml_pad_ext(ctx_, x, pad_f, pad_f, pad_t, 0, 0, 0, 0, 0);
+    const int64_t out_f = (x->ne[0] + 2 * pad_f - kw) / fstride + 1;
+    const int64_t T = x->ne[1];
+    ggml_tensor* acc = nullptr;
+    for (int64_t t = 0; t < kh; ++t) {
+        for (int64_t f = 0; f < kw; ++f) {
+            ggml_tensor* v = ggml_view_4d(ctx_, xp, 1, out_f, T, channels,
+                                          static_cast<size_t>(fstride) * sizeof(float), xp->nb[1],
+                                          xp->nb[2],
+                                          static_cast<size_t>(f) * sizeof(float) +
+                                              static_cast<size_t>(t) * xp->nb[1]);
+            ggml_tensor* wk = ggml_view_4d(ctx_, w, 1, 1, 1, channels, sizeof(float), sizeof(float),
+                                           w->nb[3],
+                                           static_cast<size_t>(f) * sizeof(float) +
+                                               static_cast<size_t>(t) * w->nb[1]);
+            ggml_tensor* term = ggml_mul(ctx_, v, wk);
+            acc = acc == nullptr ? term : ggml_add(ctx_, acc, term);
+        }
+    }
+    return ggml_reshape_4d(ctx_, acc, out_f, T, channels, 1);
+}
+
+ggml_tensor* conv2d_transpose_dw(ggml_context* ctx_, ggml_tensor* w, ggml_tensor* x) {
+    const int64_t f = x->ne[0];
+    const int64_t T = x->ne[1];
+    const int64_t c = x->ne[2];
+    if (w->ne[0] != 3 || w->ne[1] != 1 || w->ne[3] != c) {
+        throw std::runtime_error("unsupported transposed depthwise kernel");
+    }
+    ggml_tensor* xp = ggml_pad_ext(ctx_, x, 1, 1, 0, 0, 0, 0, 0, 0);
+    ggml_tensor* cur = ggml_view_4d(ctx_, xp, f, T, c, 1, xp->nb[1], xp->nb[2], xp->nb[3], sizeof(float));
+    ggml_tensor* nxt =
+        ggml_view_4d(ctx_, xp, f, T, c, 1, xp->nb[1], xp->nb[2], xp->nb[3], 2 * sizeof(float));
+    // One kernel tap as [1,1,C,1]: the activation keeps channels at ne2, while the
+    // weight stores them at ne3, so the view uses the weight channel stride.
+    auto tap = [&](int k) {
+        return ggml_view_4d(ctx_, w, 1, 1, c, 1, sizeof(float), w->nb[3], sizeof(float),
+                            static_cast<size_t>(k) * sizeof(float));
+    };
+    ggml_tensor* even = ggml_mul(ctx_, cur, tap(1));
+    ggml_tensor* odd = ggml_add(ctx_, ggml_mul(ctx_, nxt, tap(0)), ggml_mul(ctx_, cur, tap(2)));
+    ggml_tensor* pair = ggml_concat(ctx_, ggml_reshape_4d(ctx_, even, f, T, c, 1),
+                                    ggml_reshape_4d(ctx_, odd, f, T, c, 1), 3);
+    ggml_tensor* perm = ggml_cont(ctx_, ggml_permute(ctx_, pair, 1, 2, 3, 0)); // (2F,T,C,1)
+    return ggml_reshape_4d(ctx_, perm, 2 * f, T, c, 1);
+}
+
+ggml_tensor* conv2d_pointwise(ggml_context* ctx_, ggml_tensor* w, ggml_tensor* bias, ggml_tensor* x) {
+    const int64_t cin = x->ne[2];
+    const int64_t cout = w->ne[3];
+    const int64_t f = x->ne[0];
+    const int64_t T = x->ne[1];
+    ggml_tensor* cols = ggml_cont(ctx_, ggml_permute(ctx_, x, 1, 2, 0, 3)); // (C,F,T,1)
+    cols = ggml_reshape_2d(ctx_, cols, cin, f * T);
+    ggml_tensor* w2 = ggml_reshape_2d(ctx_, w, cin, cout);
+    ggml_tensor* y = ggml_mul_mat(ctx_, w2, cols); // [cout, F*T]
+    y = ggml_add(ctx_, y, ggml_reshape_2d(ctx_, bias, cout, 1));
+    y = ggml_reshape_4d(ctx_, y, cout, f, T, 1);
+    return ggml_cont(ctx_, ggml_permute(ctx_, y, 2, 0, 1, 3)); // (F,T,cout,1)
+}
+ggml_tensor* OpsContext::conv2d_dense(ggml_tensor* w, ggml_tensor* x, int fstride) {
+    return dfn::conv2d_dense(ctx_, w, x, fstride);
+}
+ggml_tensor* OpsContext::conv2d_dw(ggml_tensor* w, ggml_tensor* x, int fstride) {
+    return dfn::conv2d_dw(ctx_, w, x, fstride);
+}
+ggml_tensor* OpsContext::conv2d_transpose_dw(ggml_tensor* w, ggml_tensor* x) {
+    return dfn::conv2d_transpose_dw(ctx_, w, x);
+}
+ggml_tensor* OpsContext::conv2d_pointwise(ggml_tensor* w, ggml_tensor* bias, ggml_tensor* x) {
+    return dfn::conv2d_pointwise(ctx_, w, bias, x);
+}
 
 ggml_tensor* OpsContext::dw_conv_1x3(ggml_tensor* w, ggml_tensor* x) {
     if (x->ne[1] != w->ne[1] || w->ne[0] != 3) throw std::runtime_error("dw_conv_1x3 shape mismatch");

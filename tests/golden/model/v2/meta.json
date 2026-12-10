@@ -1,0 +1,405 @@
+{
+  "H": 256,
+  "T": 64,
+  "alpha_output_name": "217",
+  "batch_removed": true,
+  "df_order": 5,
+  "feat_spec_layout": "[1,2,T,96] (real, imag) -> (T, 96, 2)",
+  "fft_size": 960,
+  "files": {
+    "alpha": {
+      "dtype": "float32",
+      "max": 0.5090543627738953,
+      "min": 0.4298563599586487,
+      "nbytes": 256,
+      "sha256": "08d0532966b67b5613e7d3167610ea58679e27c8ede784073c04601e675299b6",
+      "shape": [
+        64
+      ]
+    },
+    "c0": {
+      "dtype": "float32",
+      "max": 7.8515777587890625,
+      "min": 0.0,
+      "nbytes": 1572864,
+      "sha256": "1d8c214ed5bd6feac2a39cb71944db1ae4dfc33e79087c3eb939b689d21fbb3d",
+      "shape": [
+        64,
+        64,
+        96
+      ]
+    },
+    "coefs": {
+      "dtype": "float32",
+      "max": 1.497370958328247,
+      "min": -0.25027209520339966,
+      "nbytes": 245760,
+      "sha256": "fbb8e61fb3da7a1539ab7c0db25de3173d4a7e24eeff6237681812ae2ce6539f",
+      "shape": [
+        64,
+        96,
+        10
+      ]
+    },
+    "e0": {
+      "dtype": "float32",
+      "max": 0.8202382326126099,
+      "min": 0.0,
+      "nbytes": 524288,
+      "sha256": "87aa7c5db902901f63ce71957db91a15360f0d361408befcbf4a77e4bfb5d29c",
+      "shape": [
+        64,
+        64,
+        32
+      ]
+    },
+    "e1": {
+      "dtype": "float32",
+      "max": 1.1179511547088623,
+      "min": 0.0,
+      "nbytes": 262144,
+      "sha256": "e6e675eebf30357dd9ad0c662f867010414866e21fce19c1d48742f36ef59a94",
+      "shape": [
+        64,
+        64,
+        16
+      ]
+    },
+    "e2": {
+      "dtype": "float32",
+      "max": 0.9640565514564514,
+      "min": 0.0,
+      "nbytes": 131072,
+      "sha256": "eb80764939a560c900f7e1763dc04646b1be7dded76d4c187dd69ec6e70e6178",
+      "shape": [
+        64,
+        64,
+        8
+      ]
+    },
+    "e3": {
+      "dtype": "float32",
+      "max": 3.8263673782348633,
+      "min": 0.0,
+      "nbytes": 131072,
+      "sha256": "d1871d6d5d0818a4d86ff762d7766f88115a37aa034814197d3514a6833ddc4d",
+      "shape": [
+        64,
+        64,
+        8
+      ]
+    },
+    "emb": {
+      "dtype": "float32",
+      "max": 0.9999997019767761,
+      "min": -0.9999830722808838,
+      "nbytes": 65536,
+      "sha256": "bf7430293d3f67a803a2379f5def1cde55cf9cef44c10f2567225c6c2553844c",
+      "shape": [
+        64,
+        256
+      ]
+    },
+    "feat_erb": {
+      "dtype": "float32",
+      "max": 1.1586936712265015,
+      "min": -0.7223258018493652,
+      "nbytes": 8192,
+      "sha256": "9937ff3fc959463cd94c757af3b58f297a6c9382f91ca94abb6fad930b93e24d",
+      "shape": [
+        64,
+        32
+      ]
+    },
+    "feat_spec": {
+      "dtype": "float32",
+      "max": 2.246075391769409,
+      "min": -2.3697800636291504,
+      "nbytes": 49152,
+      "sha256": "534ddf1673421bdea245ce0237be4863c9cc002dbdde834ec333a97a60be51df",
+      "shape": [
+        64,
+        96,
+        2
+      ]
+    },
+    "input": {
+      "dtype": "float32",
+      "max": 0.6063404083251953,
+      "min": -0.5957975387573242,
+      "nbytes": 122880,
+      "sha256": "a64faec5e69f41dba91c28ba11ed1e1e3ac550a417d5511e34dac836743d2f3f",
+      "shape": [
+        30720
+      ]
+    },
+    "lsnr": {
+      "dtype": "float32",
+      "max": -10.941553115844727,
+      "min": -14.993176460266113,
+      "nbytes": 256,
+      "sha256": "a92308702f820b4252880d32f59a7ec9a2c1a6046a1a985bbaecef71f18333ab",
+      "shape": [
+        64
+      ]
+    },
+    "mask": {
+      "dtype": "float32",
+      "max": 0.3564225733280182,
+      "min": 4.1425228118896484e-05,
+      "nbytes": 8192,
+      "sha256": "996e9b5af7e7fd08d2f73f16e354debd5c8b2eea0cb1c83ac97319300d984226",
+      "shape": [
+        64,
+        32
+      ]
+    }
+  },
+  "frames": 64,
+  "graph_sha256": {
+    "df_dec": "7a2ba4b6fe85301debd84f8f5eb31a3e24e508bf29084f427d6345e32f514dca",
+    "enc": "0b57c9923fd095e5770aee3b02a62aaaeccf595f880f51f452060bd920d7198d",
+    "erb_dec": "75da682bfe749ab480d69c66359072c61191acde5eeca1a6a4dd7ab89a48073f"
+  },
+  "hop_size": 480,
+  "layers": [
+    "enc",
+    "erb_dec",
+    "df_dec"
+  ],
+  "model": "deepfilternet2",
+  "nb_df": 96,
+  "nb_erb": 32,
+  "norm_alpha": 0.99,
+  "note": "arrays are C order; ggml ne = reversed(npy shape)",
+  "onnx_files": {
+    "df_dec": {
+      "file": "build/onnx/v2/df_dec.onnx",
+      "inputs": [
+        {
+          "name": "emb",
+          "shape": [
+            1,
+            "S",
+            256
+          ]
+        },
+        {
+          "name": "c0",
+          "shape": [
+            1,
+            64,
+            "S",
+            96
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "name": "coefs",
+          "shape": [
+            "Addcoefs_dim_0",
+            "S",
+            "Addcoefs_dim_2",
+            10
+          ]
+        },
+        {
+          "name": "217",
+          "shape": [
+            "Sigmoid217_dim_0",
+            "Sigmoid217_dim_1",
+            1
+          ]
+        }
+      ],
+      "sha256": "7a2ba4b6fe85301debd84f8f5eb31a3e24e508bf29084f427d6345e32f514dca"
+    },
+    "enc": {
+      "file": "build/onnx/v2/enc.onnx",
+      "inputs": [
+        {
+          "name": "feat_erb",
+          "shape": [
+            1,
+            1,
+            "S",
+            32
+          ]
+        },
+        {
+          "name": "feat_spec",
+          "shape": [
+            1,
+            2,
+            "S",
+            96
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "name": "e0",
+          "shape": [
+            1,
+            64,
+            "S",
+            32
+          ]
+        },
+        {
+          "name": "e1",
+          "shape": [
+            1,
+            64,
+            "S",
+            16
+          ]
+        },
+        {
+          "name": "e2",
+          "shape": [
+            1,
+            64,
+            "S",
+            8
+          ]
+        },
+        {
+          "name": "e3",
+          "shape": [
+            1,
+            64,
+            "S",
+            8
+          ]
+        },
+        {
+          "name": "emb",
+          "shape": [
+            "Transposeemb_dim_0",
+            "S",
+            256
+          ]
+        },
+        {
+          "name": "c0",
+          "shape": [
+            1,
+            64,
+            "S",
+            96
+          ]
+        },
+        {
+          "name": "lsnr",
+          "shape": [
+            "S",
+            "S",
+            1
+          ]
+        }
+      ],
+      "sha256": "0b57c9923fd095e5770aee3b02a62aaaeccf595f880f51f452060bd920d7198d"
+    },
+    "erb_dec": {
+      "file": "build/onnx/v2/erb_dec.onnx",
+      "inputs": [
+        {
+          "name": "emb",
+          "shape": [
+            1,
+            "S",
+            256
+          ]
+        },
+        {
+          "name": "e3",
+          "shape": [
+            1,
+            64,
+            "S",
+            8
+          ]
+        },
+        {
+          "name": "e2",
+          "shape": [
+            1,
+            64,
+            "S",
+            8
+          ]
+        },
+        {
+          "name": "e1",
+          "shape": [
+            1,
+            64,
+            "S",
+            16
+          ]
+        },
+        {
+          "name": "e0",
+          "shape": [
+            1,
+            64,
+            "S",
+            32
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "name": "m",
+          "shape": [
+            "Sigmoidm_dim_0",
+            1,
+            "S",
+            32
+          ]
+        }
+      ],
+      "sha256": "75da682bfe749ab480d69c66359072c61191acde5eeca1a6a4dd7ab89a48073f"
+    }
+  },
+  "onnx_inputs": {
+    "df_dec": [
+      "emb",
+      "c0"
+    ],
+    "enc": [
+      "feat_erb",
+      "feat_spec"
+    ],
+    "erb_dec": [
+      "emb",
+      "e3",
+      "e2",
+      "e1",
+      "e0"
+    ]
+  },
+  "onnx_outputs": {
+    "df_dec": [
+      "coefs",
+      "217"
+    ],
+    "enc": [
+      "e0",
+      "e1",
+      "e2",
+      "e3",
+      "emb",
+      "c0",
+      "lsnr"
+    ],
+    "erb_dec": [
+      "m"
+    ]
+  },
+  "sample_rate": 48000,
+  "signal_seed": 1234,
+  "version": "v2"
+}

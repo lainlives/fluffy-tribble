@@ -9,6 +9,12 @@
 
 namespace dfn {
 
+// Free-function convolution helpers (used by both OpsContext and the model graph).
+ggml_tensor* conv2d_dense(ggml_context* ctx, ggml_tensor* w, ggml_tensor* x, int fstride);
+ggml_tensor* conv2d_dw(ggml_context* ctx, ggml_tensor* w, ggml_tensor* x, int fstride);
+ggml_tensor* conv2d_transpose_dw(ggml_context* ctx, ggml_tensor* w, ggml_tensor* x);
+ggml_tensor* conv2d_pointwise(ggml_context* ctx, ggml_tensor* w, ggml_tensor* bias, ggml_tensor* x);
+
 // Owning ggml context + CPU backend. The graph is rebuilt per call in this
 // M1 helper; the realtime engine (M2) builds a single static graph instead.
 class OpsContext {
@@ -37,6 +43,20 @@ public:
     ggml_tensor* relu(ggml_tensor* a);
     ggml_tensor* sigmoid(ggml_tensor* a);
     ggml_tensor* tanh(ggml_tensor* a);
+
+    // 4-D convolutions, ggml layout: kernel [kw, kh, ic, oc], input [W, H, C, N].
+    ggml_tensor* conv_2d(ggml_tensor* w, ggml_tensor* x, int s0, int s1, int p0, int p1);
+    ggml_tensor* conv_2d_dw(ggml_tensor* w, ggml_tensor* x, int s0, int s1, int p0, int p1);
+
+    // 4-D conv helpers in the layouts used by the model graph:
+    //   dense   w [kw,kh,ic,oc], x [F,T,ic,1]
+    //   dw      w [kw,kh,1,C],    x [F,T,C,1]
+    //   convt   w [3,1,1,C],      x [F,T,C,1] -> [2F,T,C,1]
+    //   pw      w [1,1,cin,cout], x [F,T,cin,1]
+    ggml_tensor* conv2d_dense(ggml_tensor* w, ggml_tensor* x, int fstride);
+    ggml_tensor* conv2d_dw(ggml_tensor* w, ggml_tensor* x, int fstride);
+    ggml_tensor* conv2d_transpose_dw(ggml_tensor* w, ggml_tensor* x);
+    ggml_tensor* conv2d_pointwise(ggml_tensor* w, ggml_tensor* bias, ggml_tensor* x);
 
     // Depthwise 1x3 convolution along ne0, zero padded at both ends.
     // w: [3, C] taps, x: [F, C] -> y: [F, C].

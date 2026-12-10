@@ -74,6 +74,46 @@ def main():
     save("dw_x", dx.T)
     save("dw_y", dw_conv_1x3(dw, dx).T)
 
+    # 4-D depthwise conv used by the encoder: w ne=(3,1,1,C), x ne=(F,T,C)
+    f4, t4, c4 = 8, 3, 2
+    w4 = rng.standard_normal((c4, 1, 1, 3)) * 0.5
+    x4 = rng.standard_normal((f4, t4, c4))
+    pad4 = np.zeros((f4 + 2, t4, c4))
+    pad4[1:-1] = x4
+    out_f = (f4 + 2 - 3) // 2 + 1
+    y4 = np.zeros((out_f, t4, c4))
+    for o in range(out_f):
+        for k in range(3):
+            y4[o] += pad4[o * 2 + k] * w4[:, 0, 0, k][None, :]
+    save("dw4_w", w4)
+    save("dw4_x", x4.transpose(2, 1, 0))
+    save("dw4_y", y4.transpose(2, 1, 0))
+
+    # transposed depthwise conv (kernel 3, stride 2, padding 1, output_padding 1)
+    c5, f5, t5 = 3, 5, 2
+    wt = rng.standard_normal((c5, 1, 1, 3)) * 0.5
+    xt = rng.standard_normal((f5, t5, c5))
+    xp5 = np.zeros((f5 + 2, t5, c5))
+    xp5[1:-1] = xt
+    yt = np.zeros((2 * f5, t5, c5))
+    for f in range(f5):
+        yt[2 * f] = xp5[f + 1] * wt[:, 0, 0, 1][None, :]
+        yt[2 * f + 1] = xp5[f + 2] * wt[:, 0, 0, 0][None, :] + xp5[f + 1] * wt[:, 0, 0, 2][None, :]
+    save("convt_w", wt)
+    save("convt_x", xt.transpose(2, 1, 0))
+    save("convt_y", yt.transpose(2, 1, 0))
+
+    # pointwise convolution
+    cout_pw, f_pw, t_pw, cin_pw = 4, 3, 2, 3
+    wp = rng.standard_normal((cout_pw, cin_pw, 1, 1)) * 0.5
+    bp = rng.standard_normal(cout_pw)
+    x_pw = rng.standard_normal((f_pw, t_pw, cin_pw))
+    y_pw = np.einsum("fti,oi->fto", x_pw, wp[:, :, 0, 0]) + bp[None, None, :]
+    save("pw_w", wp)
+    save("pw_b", bp)
+    save("pw_x", x_pw.transpose(2, 1, 0))
+    save("pw_y", y_pw.transpose(2, 1, 0))
+
     # GRU step
     hid, inp = 8, 5
     w_ih = rng.standard_normal((3 * hid, inp)) * 0.4

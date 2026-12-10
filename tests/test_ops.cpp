@@ -56,6 +56,16 @@ int main(int argc, char** argv) {
     const NpyArray gx = load(dir, "gru_x");
     const NpyArray gh = load(dir, "gru_h");
     const NpyArray gh_next = load(dir, "gru_h_next");
+    const NpyArray dw4_w = load(dir, "dw4_w");
+    const NpyArray convt_w = load(dir, "convt_w");
+    const NpyArray convt_x = load(dir, "convt_x");
+    const NpyArray convt_y = load(dir, "convt_y");
+    const NpyArray pw_w = load(dir, "pw_w");
+    const NpyArray pw_b = load(dir, "pw_b");
+    const NpyArray pw_x = load(dir, "pw_x");
+    const NpyArray pw_y = load(dir, "pw_y");
+    const NpyArray dw4_x = load(dir, "dw4_x");
+    const NpyArray dw4_y = load(dir, "dw4_y");
 
     dfn::OpsContext ops(64u * 1024u * 1024u, 2);
 
@@ -83,6 +93,57 @@ int main(int argc, char** argv) {
         const std::vector<float> d = diff(out, dw_y.data);
         std::printf("       dw conv max |err| = %.3g\n", max_abs(d));
         check(max_abs(d) < 1e-6, "dw_conv_1x3 matches numpy");
+    }
+
+    // 4-D depthwise conv (stride 2, pad 1), the encoder building block
+    {
+        const int64_t c = dw4_w.shape[0];
+        const int64_t f = dw4_x.shape[2];
+        const int64_t t_dim = dw4_x.shape[1];
+        ggml_tensor* w = ops.tensor({3, 1, 1, c}, dw4_w.data.data(), "dw4_w");
+        ggml_tensor* x = ops.tensor({f, t_dim, c, 1}, dw4_x.data.data(), "dw4_x");
+        ggml_tensor* y = ops.conv2d_dw(w, x, 2);
+        std::printf("       conv2d_dw out ne = (%lld,%lld,%lld,%lld), expected (%lld,%lld,%lld)\n",
+                    (long long) y->ne[0], (long long) y->ne[1], (long long) y->ne[2], (long long) y->ne[3],
+                    (long long) dw4_y.shape[2], (long long) dw4_y.shape[1], (long long) dw4_y.shape[0]);
+        std::vector<float> out(static_cast<size_t>(y->ne[0] * y->ne[1] * y->ne[2] * y->ne[3]));
+        check(ops.compute(y, out.data()), "conv_2d_dw computes");
+        const std::vector<float> d = diff(out, dw4_y.data);
+        std::printf("       conv_2d_dw max |err| = %.3g\n", max_abs(d));
+        check(max_abs(d) < 1e-6, "conv_2d_dw matches numpy");
+    }
+
+    // transposed depthwise conv
+    {
+        const int64_t c = convt_w.shape[0];
+        const int64_t f = convt_x.shape[2];
+        const int64_t t_dim = convt_x.shape[1];
+        ggml_tensor* w = ops.tensor({3, 1, 1, c}, convt_w.data.data(), "convt_w");
+        ggml_tensor* x = ops.tensor({f, t_dim, c, 1}, convt_x.data.data(), "convt_x");
+        ggml_tensor* y = ops.conv2d_transpose_dw(w, x);
+        std::vector<float> out(static_cast<size_t>(ggml_nelements(y)));
+        check(y->ne[0] == 2 * f, "convt output is 2F wide");
+        check(ops.compute(y, out.data()), "convt computes");
+        const std::vector<float> d = diff(out, convt_y.data);
+        std::printf("       convt max |err| = %.3g\n", max_abs(d));
+        check(max_abs(d) < 1e-6, "convt matches numpy");
+    }
+
+    // pointwise conv
+    {
+        const int64_t cout_pw = pw_w.shape[0];
+        const int64_t cin_pw = pw_w.shape[1];
+        const int64_t f = pw_x.shape[2];
+        const int64_t t_dim = pw_x.shape[1];
+        ggml_tensor* w = ops.tensor({1, 1, cin_pw, cout_pw}, pw_w.data.data(), "pw_w");
+        ggml_tensor* b = ops.tensor({cout_pw}, pw_b.data.data(), "pw_b");
+        ggml_tensor* x = ops.tensor({f, t_dim, cin_pw, 1}, pw_x.data.data(), "pw_x");
+        ggml_tensor* y = ops.conv2d_pointwise(w, b, x);
+        std::vector<float> out(static_cast<size_t>(ggml_nelements(y)));
+        check(ops.compute(y, out.data()), "pointwise computes");
+        const std::vector<float> d = diff(out, pw_y.data);
+        std::printf("       pointwise max |err| = %.3g\n", max_abs(d));
+        check(max_abs(d) < 1e-6, "pointwise matches numpy");
     }
 
     // GRU step

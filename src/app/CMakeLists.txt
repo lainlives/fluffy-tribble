@@ -1,0 +1,2 @@
+add_executable(dfn_enhance dfn_enhance.cpp)
+target_link_libraries(dfn_enhance PRIVATE dfn_core)

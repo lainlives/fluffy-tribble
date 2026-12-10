@@ -1,5 +1,7 @@
 reference/
 model/
+!/tests/golden/model/
+!/tests/golden/model/**
 build/
 __pycache__/
 *.pyc

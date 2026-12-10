@@ -39,6 +39,10 @@ add_subdirectory(ggml ${CMAKE_BINARY_DIR}/ggml)
 
 add_subdirectory(src/dfn)
 
+if(DFN_BUILD_ENGINE)
+  add_subdirectory(src/app)
+endif()
+
 if(DFN_BUILD_TESTS)
   enable_testing()
   add_subdirectory(tests)
