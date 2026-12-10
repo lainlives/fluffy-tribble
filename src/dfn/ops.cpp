@@ -1,6 +1,8 @@
 #include "ops.h"
 
+#include <cstdlib>
 #include <cstring>
+#include <cstdio>
 #include <stdexcept>
 #include <stdexcept>
 
@@ -66,11 +68,27 @@ ggml_tensor* OpsContext::conv_2d_dw(ggml_tensor* w, ggml_tensor* x, int s0, int 
 }
 
 
-ggml_tensor* conv2d_dense(ggml_context* ctx_, ggml_tensor* w, ggml_tensor* x, int fstride) {
+static ggml_tensor* time_pad(ggml_context* ctx, ggml_tensor* x, int left, int right) {
+    if (left < 0) {
+        x = ggml_view_4d(ctx, x, x->ne[0], x->ne[1] + left, x->ne[2], x->ne[3], x->nb[1], x->nb[2],
+                         x->nb[3], static_cast<size_t>(-left) * x->nb[1]);
+        left = 0;
+    }
+    if (left == 0 && right == 0) return x;
+    ggml_tensor* out = ggml_pad_ext(ctx, x, 0, 0, left, right, 0, 0, 0, 0);
+    if (std::getenv("DFN_TRACE")) {
+        std::fprintf(stderr, "  time_pad %lld -> %lld (l=%d r=%d)\n", (long long) x->ne[1],
+                     (long long) out->ne[1], left, right);
+    }
+    return out;
+}
+
+ggml_tensor* conv2d_dense(ggml_context* ctx_, ggml_tensor* w, ggml_tensor* x, int fstride, int pad_l, int pad_r) {
     const int64_t kw = w->ne[0];
     const int64_t kh = w->ne[1];
-    ggml_tensor* xp = x;
-    if (kh > 1) xp = ggml_pad_ext(ctx_, x, 0, 0, static_cast<int>(kh - 1), 0, 0, 0, 0, 0);
+    const int padt_l = pad_l != kPadDefault ? pad_l : static_cast<int>(kh - 1);
+    const int padt_r = pad_l != kPadDefault ? pad_r : 0;
+    ggml_tensor* xp = time_pad(ctx_, x, padt_l, padt_r);
     ggml_tensor* im = ggml_im2col(ctx_, w, xp, fstride, 1, static_cast<int>(kw / 2), 0, 1, 1, true,
                                   GGML_TYPE_F32);
     ggml_tensor* im2 = ggml_reshape_2d(ctx_, im, im->ne[0], im->ne[1] * im->ne[2] * im->ne[3]);
@@ -80,14 +98,16 @@ ggml_tensor* conv2d_dense(ggml_context* ctx_, ggml_tensor* w, ggml_tensor* x, in
     return ggml_cont(ctx_, ggml_permute(ctx_, r, 2, 0, 1, 3)); // (OW,OH,OC,N)
 }
 
-ggml_tensor* conv2d_dw(ggml_context* ctx_, ggml_tensor* w, ggml_tensor* x, int fstride) {
+ggml_tensor* conv2d_dw(ggml_context* ctx_, ggml_tensor* w, ggml_tensor* x, int fstride, int pad_l, int pad_r) {
     const int64_t kw = w->ne[0];
     const int64_t kh = w->ne[1];
     const int64_t channels = w->ne[3];
     if (x->ne[2] != channels) throw std::runtime_error("depthwise channel mismatch");
     const int pad_f = static_cast<int>(kw / 2);
-    const int pad_t = static_cast<int>(kh - 1);
-    ggml_tensor* xp = ggml_pad_ext(ctx_, x, pad_f, pad_f, pad_t, 0, 0, 0, 0, 0);
+    const int pad_t = pad_l != kPadDefault ? pad_l : static_cast<int>(kh - 1);
+    const int pad_t_r = pad_l != kPadDefault ? pad_r : 0;
+    ggml_tensor* xp = time_pad(ctx_, x, pad_t, pad_t_r);
+    xp = ggml_pad_ext(ctx_, xp, pad_f, pad_f, 0, 0, 0, 0, 0, 0);
     const int64_t out_f = (x->ne[0] + 2 * pad_f - kw) / fstride + 1;
     const int64_t T = x->ne[1];
     ggml_tensor* acc = nullptr;
@@ -110,30 +130,41 @@ ggml_tensor* conv2d_dw(ggml_context* ctx_, ggml_tensor* w, ggml_tensor* x, int f
 }
 
 ggml_tensor* conv2d_transpose_dw(ggml_context* ctx_, ggml_tensor* w, ggml_tensor* x) {
+    // ConvTranspose2d(kernel (kh,3), stride (1,2), padding (kh-1,1), output_padding (0,1))
+    // preceded by a causal time pad of kh-1, which reduces to:
+    //   y[t, 2f]   = sum_j x[t-j, f]   * w[j, 1]
+    //   y[t, 2f+1] = sum_j x[t-j, f+1] * w[j, 0] + x[t-j, f] * w[j, 2]
     const int64_t f = x->ne[0];
     const int64_t T = x->ne[1];
     const int64_t c = x->ne[2];
-    if (w->ne[0] != 3 || w->ne[1] != 1 || w->ne[3] != c) {
+    const int64_t kh = w->ne[1];
+    if (w->ne[0] != 3 || w->ne[3] != c) {
         throw std::runtime_error("unsupported transposed depthwise kernel");
     }
-    ggml_tensor* xp = ggml_pad_ext(ctx_, x, 1, 1, 0, 0, 0, 0, 0, 0);
-    ggml_tensor* cur = ggml_view_4d(ctx_, xp, f, T, c, 1, xp->nb[1], xp->nb[2], xp->nb[3], sizeof(float));
-    ggml_tensor* nxt =
-        ggml_view_4d(ctx_, xp, f, T, c, 1, xp->nb[1], xp->nb[2], xp->nb[3], 2 * sizeof(float));
-    // One kernel tap as [1,1,C,1]: the activation keeps channels at ne2, while the
-    // weight stores them at ne3, so the view uses the weight channel stride.
-    auto tap = [&](int k) {
-        return ggml_view_4d(ctx_, w, 1, 1, c, 1, sizeof(float), w->nb[3], sizeof(float),
-                            static_cast<size_t>(k) * sizeof(float));
+    ggml_tensor* xp = ggml_pad_ext(ctx_, x, 1, 1, static_cast<int>(kh - 1), 0, 0, 0, 0, 0);
+    auto shifted = [&](bool next_freq, int64_t jh) {
+        const size_t off = static_cast<size_t>(kh - 1 - jh) * xp->nb[1] + (next_freq ? 2u : 1u) * sizeof(float);
+        return ggml_view_4d(ctx_, xp, f, T, c, 1, xp->nb[1], xp->nb[2], xp->nb[3], off);
     };
-    ggml_tensor* even = ggml_mul(ctx_, cur, tap(1));
-    ggml_tensor* odd = ggml_add(ctx_, ggml_mul(ctx_, nxt, tap(0)), ggml_mul(ctx_, cur, tap(2)));
+    auto tap = [&](int64_t kw, int64_t jh) {
+        return ggml_view_4d(ctx_, w, 1, 1, c, 1, sizeof(float), w->nb[3], sizeof(float),
+                            static_cast<size_t>(kw) * sizeof(float) + static_cast<size_t>(jh) * w->nb[1]);
+    };
+    ggml_tensor* even = nullptr;
+    ggml_tensor* odd = nullptr;
+    for (int64_t jh = 0; jh < kh; ++jh) {
+        ggml_tensor* cj = shifted(false, jh);
+        ggml_tensor* nj = shifted(true, jh);
+        ggml_tensor* e = ggml_mul(ctx_, cj, tap(1, jh));
+        ggml_tensor* o = ggml_add(ctx_, ggml_mul(ctx_, nj, tap(0, jh)), ggml_mul(ctx_, cj, tap(2, jh)));
+        even = even == nullptr ? e : ggml_add(ctx_, even, e);
+        odd = odd == nullptr ? o : ggml_add(ctx_, odd, o);
+    }
     ggml_tensor* pair = ggml_concat(ctx_, ggml_reshape_4d(ctx_, even, f, T, c, 1),
                                     ggml_reshape_4d(ctx_, odd, f, T, c, 1), 3);
     ggml_tensor* perm = ggml_cont(ctx_, ggml_permute(ctx_, pair, 1, 2, 3, 0)); // (2F,T,C,1)
     return ggml_reshape_4d(ctx_, perm, 2 * f, T, c, 1);
 }
-
 ggml_tensor* conv2d_pointwise(ggml_context* ctx_, ggml_tensor* w, ggml_tensor* bias, ggml_tensor* x) {
     const int64_t cin = x->ne[2];
     const int64_t cout = w->ne[3];
@@ -147,11 +178,11 @@ ggml_tensor* conv2d_pointwise(ggml_context* ctx_, ggml_tensor* w, ggml_tensor* b
     y = ggml_reshape_4d(ctx_, y, cout, f, T, 1);
     return ggml_cont(ctx_, ggml_permute(ctx_, y, 2, 0, 1, 3)); // (F,T,cout,1)
 }
-ggml_tensor* OpsContext::conv2d_dense(ggml_tensor* w, ggml_tensor* x, int fstride) {
-    return dfn::conv2d_dense(ctx_, w, x, fstride);
+ggml_tensor* OpsContext::conv2d_dense(ggml_tensor* w, ggml_tensor* x, int fstride, int pad_l, int pad_r) {
+    return dfn::conv2d_dense(ctx_, w, x, fstride, pad_l, pad_r);
 }
-ggml_tensor* OpsContext::conv2d_dw(ggml_tensor* w, ggml_tensor* x, int fstride) {
-    return dfn::conv2d_dw(ctx_, w, x, fstride);
+ggml_tensor* OpsContext::conv2d_dw(ggml_tensor* w, ggml_tensor* x, int fstride, int pad_l, int pad_r) {
+    return dfn::conv2d_dw(ctx_, w, x, fstride, pad_l, pad_r);
 }
 ggml_tensor* OpsContext::conv2d_transpose_dw(ggml_tensor* w, ggml_tensor* x) {
     return dfn::conv2d_transpose_dw(ctx_, w, x);

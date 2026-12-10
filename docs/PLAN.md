@@ -518,8 +518,8 @@ checked into `tests/golden/` (small, < 1 MB).
 | M1 | C++ front end + op wrappers | **done**: spectra 1.7e-7, ERB 2.3e-6, features 5.0e-7, synthesis 1.8e-7; op wrappers green (`docs/M1.md`) |
 | M2 | v2 inference, offline CLI | mask/coefs/spectrum match the ONNX oracle per frame to 1e-4 (f32); CLI produces enhanced wav |
 | M3 | v1 and v3 | same parity tests pass for both variants |
-| M4 | streaming engine | streaming == offline; latency exactly `hop + (fft-hop) + max(Lc,Ld)*hop` = 1920 samples; no allocations in process |
-| M5 | VST3 DSP (no editor) | validator passes; host loads, processes audio, reports latency |
+| M4 | streaming engine | **done**: streaming == offline (spectra 1e-8, samples 4e-5), engine latency 1440 + one buffering hop = 1920 in the plug-in, zero allocations per hop (`docs/M4.md`) |
+| M5 | VST3 DSP (no editor) | **done**: SDK validator 47/47, pluginval level 5 SUCCESS, 1920 samples reported at 48 kHz (`docs/M5.md`) |
 | M6 | editor (ImGui/OpenGL) | view attaches/resizes on Windows and Linux; meters update; 100 open/close cycles clean |
 | M7 | Windows cross-build + packaging | CI produces a `.vst3` bundle that passes pluginval on Windows |
 

@@ -10,8 +10,13 @@
 namespace dfn {
 
 // Free-function convolution helpers (used by both OpsContext and the model graph).
-ggml_tensor* conv2d_dense(ggml_context* ctx, ggml_tensor* w, ggml_tensor* x, int fstride);
-ggml_tensor* conv2d_dw(ggml_context* ctx, ggml_tensor* w, ggml_tensor* x, int fstride);
+// pad_l/pad_r: time padding; kPadDefault means the causal default (kh-1, 0).
+// Negative values are real crops (v1's df_conv0 pads one frame away).
+constexpr int kPadDefault = -1000;
+ggml_tensor* conv2d_dense(ggml_context* ctx, ggml_tensor* w, ggml_tensor* x, int fstride,
+                          int pad_l = kPadDefault, int pad_r = 0);
+ggml_tensor* conv2d_dw(ggml_context* ctx, ggml_tensor* w, ggml_tensor* x, int fstride,
+                       int pad_l = kPadDefault, int pad_r = 0);
 ggml_tensor* conv2d_transpose_dw(ggml_context* ctx, ggml_tensor* w, ggml_tensor* x);
 ggml_tensor* conv2d_pointwise(ggml_context* ctx, ggml_tensor* w, ggml_tensor* bias, ggml_tensor* x);
 
@@ -53,8 +58,9 @@ public:
     //   dw      w [kw,kh,1,C],    x [F,T,C,1]
     //   convt   w [3,1,1,C],      x [F,T,C,1] -> [2F,T,C,1]
     //   pw      w [1,1,cin,cout], x [F,T,cin,1]
-    ggml_tensor* conv2d_dense(ggml_tensor* w, ggml_tensor* x, int fstride);
-    ggml_tensor* conv2d_dw(ggml_tensor* w, ggml_tensor* x, int fstride);
+    ggml_tensor* conv2d_dense(ggml_tensor* w, ggml_tensor* x, int fstride, int pad_l = kPadDefault,
+                              int pad_r = 0);
+    ggml_tensor* conv2d_dw(ggml_tensor* w, ggml_tensor* x, int fstride, int pad_l = kPadDefault, int pad_r = 0);
     ggml_tensor* conv2d_transpose_dw(ggml_tensor* w, ggml_tensor* x);
     ggml_tensor* conv2d_pointwise(ggml_tensor* w, ggml_tensor* bias, ggml_tensor* x);
 

@@ -23,3 +23,18 @@ add_executable(test_enhance test_enhance.cpp)
 target_link_libraries(test_enhance PRIVATE dfn_core)
 target_compile_definitions(test_enhance PRIVATE DFN_MODEL_DIR="${CMAKE_SOURCE_DIR}/model/gguf")
 add_test(NAME enhance COMMAND test_enhance)
+add_test(NAME graph_v1 COMMAND test_graph
+  ${CMAKE_SOURCE_DIR}/model/gguf/dfn1-f32.gguf ${CMAKE_SOURCE_DIR}/tests/golden/model/v1)
+add_executable(test_streaming test_streaming.cpp)
+target_link_libraries(test_streaming PRIVATE dfn_core)
+target_compile_definitions(test_streaming PRIVATE DFN_MODEL_DIR="${CMAKE_SOURCE_DIR}/model/gguf")
+add_test(NAME streaming COMMAND test_streaming)
+if(DFN_BUILD_VST3)
+    find_program(PLUGINVAL_EXECUTABLE pluginval)
+    if(PLUGINVAL_EXECUTABLE)
+        add_test(NAME vst3_pluginval
+                 COMMAND ${PLUGINVAL_EXECUTABLE} --strictness-level 5 --sample-rates 48000
+                         ${CMAKE_BINARY_DIR}/VST3/Release/dfn_effect.vst3)
+        set_tests_properties(vst3_pluginval PROPERTIES TIMEOUT 900)
+    endif()
+endif()

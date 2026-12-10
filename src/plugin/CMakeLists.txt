@@ -1,0 +1,35 @@
+# VST3 plug-in (M5). Configure with -DDFN_BUILD_VST3=ON.
+
+set(SMTG_ENABLE_VST3_PLUGIN_EXAMPLES OFF CACHE BOOL "" FORCE)
+set(SMTG_ENABLE_VST3_HOSTING_EXAMPLES OFF CACHE BOOL "" FORCE)
+set(SMTG_ENABLE_VSTGUI_SUPPORT OFF CACHE BOOL "" FORCE)
+set(SMTG_CREATE_PLUGIN_LINK OFF CACHE BOOL "" FORCE)
+add_subdirectory(${CMAKE_SOURCE_DIR}/vst3 ${CMAKE_BINARY_DIR}/vst3_sdk)
+
+set(DFN_BLOB ${CMAKE_CURRENT_BINARY_DIR}/dfn_model_blob.cpp)
+add_custom_command(
+    OUTPUT ${DFN_BLOB}
+    COMMAND ${Python3_EXECUTABLE} ${CMAKE_SOURCE_DIR}/scripts/gen_model_blob.py
+            --gguf ${CMAKE_SOURCE_DIR}/model/gguf/dfn2-f32.gguf --out ${DFN_BLOB}
+    DEPENDS ${CMAKE_SOURCE_DIR}/model/gguf/dfn2-f32.gguf ${CMAKE_SOURCE_DIR}/scripts/gen_model_blob.py
+    COMMENT "Embedding the DeepFilterNet2 model")
+
+set(DFN_PLUGIN_SOURCES
+    dfn_plugin.cpp
+    dfn_plugin.h
+    ${DFN_BLOB}
+    ${CMAKE_SOURCE_DIR}/vst3/public.sdk/source/vst/vstsinglecomponenteffect.cpp)
+
+smtg_add_vst3plugin(dfn_effect ${DFN_PLUGIN_SOURCES})
+
+if(SMTG_LINUX)
+    target_sources(dfn_effect PRIVATE ${CMAKE_SOURCE_DIR}/vst3/public.sdk/source/main/linuxmain.cpp)
+endif()
+set_target_properties(dfn_effect PROPERTIES POSITION_INDEPENDENT_CODE ON)
+target_compile_features(dfn_effect PRIVATE cxx_std_17)
+target_include_directories(dfn_effect PRIVATE ${CMAKE_SOURCE_DIR}/src)
+target_link_libraries(dfn_effect PRIVATE sdk dfn_core)
+
+if(SMTG_MAC)
+    smtg_target_set_bundle(dfn_effect BUNDLE_IDENTIFIER "com.deepfilternet.vst3" COMPANY_NAME "DeepFilterNet")
+endif()

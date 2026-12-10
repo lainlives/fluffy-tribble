@@ -14,6 +14,8 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 list(APPEND CMAKE_MODULE_PATH ${CMAKE_CURRENT_SOURCE_DIR}/cmake)
 include(LinkerPreference)
 
+find_package(Python3 COMPONENTS Interpreter REQUIRED)
+
 option(DFN_BUILD_TESTS "Build tests" ON)
 option(DFN_BUILD_ENGINE "Build the DFN engine (M2+)" OFF)
 option(DFN_BUILD_VST3 "Build the VST3 plugin (M5+)" OFF)
@@ -38,6 +40,10 @@ set(GGML_CCACHE OFF CACHE BOOL "" FORCE)
 add_subdirectory(ggml ${CMAKE_BINARY_DIR}/ggml)
 
 add_subdirectory(src/dfn)
+
+if(DFN_BUILD_VST3)
+  add_subdirectory(src/plugin)
+endif()
 
 if(DFN_BUILD_ENGINE)
   add_subdirectory(src/app)

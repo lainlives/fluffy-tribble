@@ -5,6 +5,7 @@ add_library(dfn_core STATIC
   graph.cpp
   model.cpp
   ops.cpp
+  streaming.cpp
   wav.cpp
 )
 target_include_directories(dfn_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})

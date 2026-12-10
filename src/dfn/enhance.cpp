@@ -6,8 +6,8 @@
 
 namespace dfn {
 
-Enhancer::Enhancer(const Model& model, int chunk_frames)
-    : model_(&model), cfg_(model.config()), chunk_(chunk_frames) {
+Enhancer::Enhancer(const Model& model, int chunk_frames, bool pad)
+    : model_(&model), cfg_(model.config()), chunk_(chunk_frames), pad_(pad) {
     frontend_ = new Frontend(FrontendConfig{ cfg_.sample_rate, cfg_.fft_size, cfg_.hop_size, cfg_.nb_erb,
                                              cfg_.nb_df, 1.0f },
                              model.erb_fb().data());
@@ -16,8 +16,8 @@ Enhancer::Enhancer(const Model& model, int chunk_frames)
     // the analysis/synthesis pair (one hop, measured with an impulse). Padding by
     // the streaming latency keeps the first frames realistic; the trim then
     // removes the padding plus that one hop to time-align the output.
-    latency_ = cfg_.latency_samples();
-    trim_ = latency_ + cfg_.hop_size;
+    latency_ = pad_ ? cfg_.latency_samples() : 0;
+    trim_ = pad_ ? latency_ + cfg_.hop_size : 0;
 }
 
 Enhancer::~Enhancer() {
@@ -25,7 +25,9 @@ Enhancer::~Enhancer() {
 }
 
 void Enhancer::run_model() {
-    const int lookahead = cfg_.conv_lookahead;
+    // v2/v3 shift the feature stream by conv_lookahead; v1 distributes the lookahead
+    // over per-conv paddings, so its features are fed unshifted.
+    const int lookahead = cfg_.version == 1 ? 0 : cfg_.conv_lookahead;
     const int T = frames_;
     if (!graph_) {
         chunk_ = T;
@@ -36,6 +38,7 @@ void Enhancer::run_model() {
     mask_.assign((size_t) T * nb_erb, 0.0f);
     coefs_.assign((size_t) T * nb_df * 10, 0.0f);
     lsnr_.assign((size_t) T, 0.0f);
+    alpha_.assign((size_t) T, 1.0f);
     graph_->reset_state();
 
     const int64_t in_erb_elems = (int64_t) nb_erb * chunk_;
@@ -69,23 +72,21 @@ void Enhancer::run_model() {
         for (int i = 0; i < n; ++i) lsnr_[base + i] = ls[i];
 
         const float* cf = static_cast<const float*>(graph_->out_coefs()->data);
-        const int64_t d0 = graph_->out_coefs()->ne[0];
-        const int64_t d1 = graph_->out_coefs()->ne[1];
+        // v2/v3 lay the coefficients out as [10, nb_df, T]; v1 as [nb_df, 10, T].
         for (int i = 0; i < n; ++i) {
-            for (int64_t a = 0; a < d0; ++a) {
-                for (int64_t b = 0; b < d1; ++b) {
-                    // v2/v3 layout is [10, nb_df, T]; v1 is [nb_df, 10, T].
-                    const int64_t idx = (cfg_.version == 1) ? (b + d1 * 0) : 0;
-                    (void) idx;
-                    if (cfg_.version == 1) {
-                        coefs_[(size_t) (base + i) * nb_df * 10 + (size_t) b * 10 + (size_t) a] =
-                            cf[(size_t) b + (size_t) d1 * (size_t) a + (size_t) d0 * (size_t) d1 * i];
-                    } else {
-                        coefs_[(size_t) (base + i) * nb_df * 10 + (size_t) b * 10 + (size_t) a] =
-                            cf[(size_t) a + (size_t) d0 * (size_t) b + (size_t) d0 * (size_t) d1 * i];
-                    }
+            for (int f = 0; f < nb_df; ++f) {
+                for (int o2 = 0; o2 < 10; ++o2) {
+                    const size_t dst = ((size_t) (base + i) * nb_df + f) * 10 + o2;
+                    const size_t src = (cfg_.version == 1)
+                                           ? (size_t) f + (size_t) nb_df * o2 + (size_t) nb_df * 10 * i
+                                           : (size_t) o2 + 10 * (size_t) f + 10 * (size_t) nb_df * i;
+                    coefs_[dst] = cf[src];
                 }
             }
+        }
+        if (graph_->out_alpha() != nullptr) {
+            const float* al = static_cast<const float*>(graph_->out_alpha()->data);
+            for (int i = 0; i < n; ++i) alpha_[base + i] = al[i];
         }
     }
 }
@@ -100,8 +101,10 @@ void Enhancer::apply_output_stage() {
     const std::vector<float>& inv = model_->erb_inv_fb();  // [nb_erb][freq_bins]
     spec_out_.assign((size_t) T * bins * 2, 0.0f);
     std::vector<float> mask_full((size_t) bins);
-    std::vector<float> masked((size_t) bins * 2);
+    // v1 deep-filters the *masked* spectrum, v2/v3 the noisy one (see pass 2).
 
+    // Pass 1: apply the ERB mask to every frame.
+    masked_all_.assign((size_t) T * bins, 0.0f);
     for (int t = 0; t < T; ++t) {
         for (int b = 0; b < bins; ++b) {
             float acc = 0.0f;
@@ -110,37 +113,44 @@ void Enhancer::apply_output_stage() {
         }
         for (int b = 0; b < bins; ++b) {
             const std::complex<float> s = spec_in_[(size_t) t * bins + b];
-            masked[(size_t) b * 2 + 0] = s.real() * mask_full[b];
-            masked[(size_t) b * 2 + 1] = s.imag() * mask_full[b];
+            masked_all_[(size_t) t * bins + b] = std::complex<float>(s.real() * mask_full[b], s.imag() * mask_full[b]);
         }
+    }
+
+    // Pass 2: deep filter bins [0, nb_df) and copy the masked spectrum above.
+    const int window_start = order - 1 - look;
+    for (int t = 0; t < T; ++t) {
         for (int b = 0; b < bins; ++b) {
             if (b < nb_df) {
                 float re = 0.0f;
                 float im = 0.0f;
                 for (int o = 0; o < order; ++o) {
-                    const int tt = t - look + o;
+                    const int tt = t - window_start + o;
                     if (tt < 0 || tt >= T) continue;
-                    const std::complex<float> s = spec_in_[(size_t) tt * bins + b];
+                    const std::complex<float> s = (cfg_.version == 1)
+                                                      ? masked_all_[(size_t) tt * bins + b]
+                                                      : spec_in_[(size_t) tt * bins + b];
                     const float wr = coefs_[((size_t) t * nb_df + b) * 10 + (size_t) o * 2 + 0];
                     const float wi = coefs_[((size_t) t * nb_df + b) * 10 + (size_t) o * 2 + 1];
                     re += s.real() * wr - s.imag() * wi;
                     im += s.real() * wi + s.imag() * wr;
                 }
                 if (cfg_.version == 1) {
-                    const float alpha = 0.0f;  // filled below when v1 alpha is wired
-                    re = alpha * re + (1.0f - alpha) * masked[(size_t) b * 2 + 0];
-                    im = alpha * im + (1.0f - alpha) * masked[(size_t) b * 2 + 1];
+                    const float alpha = alpha_[(size_t) t];
+                    const std::complex<float> m = masked_all_[(size_t) t * bins + b];
+                    re = alpha * re + (1.0f - alpha) * m.real();
+                    im = alpha * im + (1.0f - alpha) * m.imag();
                 }
                 spec_out_[((size_t) t * bins + b) * 2 + 0] = re;
                 spec_out_[((size_t) t * bins + b) * 2 + 1] = im;
             } else {
-                spec_out_[((size_t) t * bins + b) * 2 + 0] = masked[(size_t) b * 2 + 0];
-                spec_out_[((size_t) t * bins + b) * 2 + 1] = masked[(size_t) b * 2 + 1];
+                const std::complex<float> m = masked_all_[(size_t) t * bins + b];
+                spec_out_[((size_t) t * bins + b) * 2 + 0] = m.real();
+                spec_out_[((size_t) t * bins + b) * 2 + 1] = m.imag();
             }
         }
     }
 }
-
 std::vector<float> Enhancer::process(const std::vector<float>& input) {
     const int hop = cfg_.hop_size;
     const int bins = cfg_.freq_bins;
