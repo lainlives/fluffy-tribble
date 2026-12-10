@@ -1,6 +1,6 @@
 // Every shipped precision must run through the same graph and stay close to f32.
 
-#include <cmath>
+#include "test_math.h"
 #include <cstdio>
 #include <filesystem>
 #include <string>

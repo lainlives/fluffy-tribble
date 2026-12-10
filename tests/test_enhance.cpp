@@ -1,7 +1,7 @@
 // End-to-end enhancer checks: finiteness, chunk invariance and delay alignment.
 
+#include "test_math.h"
 #include <algorithm>
-#include <cmath>
 #include <cstdio>
 #include <filesystem>
 #include <cstring>

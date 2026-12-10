@@ -1,9 +1,9 @@
 // Streaming engine checks: latency, click alignment, model parity with the batch
 // graph, sample parity with the offline pipeline, and allocation-free processing.
 
+#include "test_math.h"
 #include <algorithm>
 #include <atomic>
-#include <cmath>
 #include <cstdio>
 #include <filesystem>
 #include <cstdlib>

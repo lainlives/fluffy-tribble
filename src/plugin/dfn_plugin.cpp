@@ -44,7 +44,11 @@ tresult PLUGIN_API DfnEffect::initialize(FUnknown* context) {
     model_.reset(new dfn::Model());
     *model_ = dfn::Model::load_memory(dfn_model_blob, static_cast<size_t>(dfn_model_blob_size), &err);
     if (!model_->valid()) {
-        std::fprintf(stderr, "dfn: model load failed: %s\n", err.c_str());
+        static bool reported = false;
+        if (!reported && std::getenv("DFN_PLUGIN_TRACE") != nullptr) {
+            std::fprintf(stderr, "dfn: model load failed: %s\n", err.c_str());
+            reported = true;
+        }
         model_.reset();
     }
     hop_ = dfn::ModelConfig{}.hop_size;
